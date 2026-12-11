@@ -1,0 +1,354 @@
+{
+ "formato": "supervisorio-tela",
+ "versao": 1,
+ "origem": "Exemplo",
+ "tela": {
+  "nome": "Valvulas",
+  "largura": 1280,
+  "altura": 720,
+  "fundo": "#15191e",
+  "fundo_imagem": "",
+  "fundo_ajuste": "cobrir",
+  "itens": [
+   {
+    "tipo": "texto",
+    "nome": "Titulo",
+    "x": 40,
+    "y": 30,
+    "w": 700,
+    "h": 40,
+    "texto": "Classes de objetos - Válvulas",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 26,
+    "negrito": true,
+    "alinhamento": "left"
+   },
+   {
+    "tipo": "texto",
+    "nome": "Explicacao",
+    "x": 40,
+    "y": 74,
+    "w": 1100,
+    "h": 28,
+    "texto": "Cada válvula é um objeto da classe Valvula. Selecione uma para ver como as propriedades estão ligadas.",
+    "cor": "#8f9aa8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "left"
+   },
+   {
+    "tipo": "forma",
+    "nome": "Tubo1",
+    "x": 40,
+    "y": 261,
+    "w": 1120,
+    "h": 8,
+    "formato": "linha",
+    "fundo": "",
+    "borda": "#8f9aa8",
+    "espessura": 6,
+    "rotacao": 0,
+    "tag": "",
+    "cor_ativo": "#2f9e68"
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Valvula",
+    "nome": "XV101",
+    "x": 160,
+    "y": 172,
+    "w": 120,
+    "h": 156,
+    "tag_ligado": "tag1",
+    "val_ligado": false,
+    "tag_desligado": "",
+    "val_desligado": true,
+    "tag_manutencao": "",
+    "val_manutencao": false,
+    "tag_abertura": "simtag1",
+    "val_abertura": 0
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Valvula",
+    "nome": "XV102",
+    "x": 520,
+    "y": 172,
+    "w": 120,
+    "h": 156,
+    "tag_ligado": "",
+    "val_ligado": false,
+    "tag_desligado": "",
+    "val_desligado": true,
+    "tag_manutencao": "",
+    "val_manutencao": true,
+    "tag_abertura": "",
+    "val_abertura": 0,
+    "scripts": {
+     "Click": "Me.manutencao = not Me.manutencao\nprint('XV102 manutencao =', Me.manutencao)"
+    }
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Valvula",
+    "nome": "XV103",
+    "x": 880,
+    "y": 172,
+    "w": 120,
+    "h": 156,
+    "tag_ligado": "",
+    "val_ligado": true,
+    "tag_desligado": "",
+    "val_desligado": false,
+    "tag_manutencao": "",
+    "val_manutencao": false,
+    "tag_abertura": "",
+    "val_abertura": 100
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotXV101",
+    "x": 120,
+    "y": 336,
+    "w": 160,
+    "h": 24,
+    "texto": "XV-101  (tag1)",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotXV102",
+    "x": 480,
+    "y": 336,
+    "w": 160,
+    "h": 24,
+    "texto": "XV-102  manutenção",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotXV103",
+    "x": 840,
+    "y": 336,
+    "w": 160,
+    "h": 24,
+    "texto": "XV-103  aberta",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "Legenda",
+    "x": 40,
+    "y": 420,
+    "w": 1100,
+    "h": 30,
+    "texto": "Cinza = fechada  ·  Verde = aberta  ·  Selo M piscando = em manutenção  ·  Contorno tracejado = tag sem comunicação",
+    "cor": "#8f9aa8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "left"
+   }
+  ],
+  "scripts": {}
+ },
+ "classes": [
+  {
+   "nome": "Valvula",
+   "descricao": "Válvula on/off com atuador, abertura e indicação de manutenção",
+   "largura": 80,
+   "altura": 104,
+   "propriedades": [
+    {
+     "nome": "ligado",
+     "tipo": "bool",
+     "padrao": false,
+     "descricao": "Comando/retorno de válvula aberta"
+    },
+    {
+     "nome": "desligado",
+     "tipo": "bool",
+     "padrao": true,
+     "descricao": "Retorno de válvula fechada"
+    },
+    {
+     "nome": "manutencao",
+     "tipo": "bool",
+     "padrao": false,
+     "descricao": "Válvula bloqueada para manutenção"
+    },
+    {
+     "nome": "abertura",
+     "tipo": "numero",
+     "padrao": 0,
+     "descricao": "Abertura em %"
+    }
+   ],
+   "itens": [
+    {
+     "tipo": "forma",
+     "nome": "Atuador",
+     "x": 20,
+     "y": 0,
+     "w": 40,
+     "h": 22,
+     "formato": "semicirculo",
+     "fundo": "#5b6570",
+     "borda": "#dbe1e8",
+     "espessura": 2,
+     "rotacao": 0,
+     "tag": "",
+     "cor_ativo": "#2f9e68",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#2f9e68"
+      }
+     ]
+    },
+    {
+     "tipo": "retangulo",
+     "nome": "Haste",
+     "x": 38,
+     "y": 22,
+     "w": 4,
+     "h": 18,
+     "fundo": "#dbe1e8",
+     "borda": "#dbe1e8",
+     "espessura": 0,
+     "raio": 0,
+     "tag": "",
+     "cor_ativo": "#2f9e68"
+    },
+    {
+     "tipo": "forma",
+     "nome": "Corpo",
+     "x": 0,
+     "y": 40,
+     "w": 80,
+     "h": 44,
+     "formato": "valvula",
+     "fundo": "#5b6570",
+     "borda": "#dbe1e8",
+     "espessura": 2,
+     "rotacao": 0,
+     "tag": "",
+     "cor_ativo": "#2f9e68",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#2f9e68"
+      },
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "borda",
+       "res": "#bff0d4"
+      },
+      {
+       "prop": "ligado",
+       "op": "falha",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#3a2020"
+      },
+      {
+       "prop": "manutencao",
+       "op": "ligado",
+       "valor": "",
+       "attr": "borda",
+       "res": "#e9a23b"
+      }
+     ]
+    },
+    {
+     "tipo": "texto",
+     "nome": "SeloManutencao",
+     "x": 56,
+     "y": 0,
+     "w": 24,
+     "h": 18,
+     "texto": "M",
+     "cor": "#1c1407",
+     "fundo": "#e9a23b",
+     "tamanho": 12,
+     "negrito": true,
+     "alinhamento": "center",
+     "animacoes": [
+      {
+       "prop": "manutencao",
+       "op": "desligado",
+       "valor": "",
+       "attr": "_visivel",
+       "res": "false"
+      },
+      {
+       "prop": "manutencao",
+       "op": "ligado",
+       "valor": "",
+       "attr": "_piscar",
+       "res": "true"
+      }
+     ]
+    },
+    {
+     "tipo": "texto",
+     "nome": "Abertura",
+     "x": 0,
+     "y": 86,
+     "w": 80,
+     "h": 18,
+     "texto": "{abertura:0} %",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 12,
+     "negrito": false,
+     "alinhamento": "center",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "desligado",
+       "valor": "",
+       "attr": "cor",
+       "res": "#697584"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "imagens": [],
+ "tags": [
+  {
+   "nome": "tag1",
+   "tipo": "BOOL",
+   "descricao": ""
+  },
+  {
+   "nome": "simtag1",
+   "tipo": "REAL",
+   "descricao": ""
+  }
+ ]
+}

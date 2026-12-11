@@ -1,0 +1,59 @@
+{% load static estaticos %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>{% if classe %}Classe {% endif %}{{ tela.nome }} · {{ projeto.nome }}</title>
+<link rel="stylesheet" href="{% estatico 'editor/editor.css' %}">
+</head>
+<body class="ed{% if classe %} ed-classe{% endif %}">
+{% include "editor/icones.html" %}
+<div class="ed-barra">
+  <a class="btn icone" id="voltar" href="{% url 'projeto' projeto.pk %}#{% if classe %}classes{% else %}telas{% endif %}" title="Voltar ao projeto"><svg class="ic"><use href="#i-voltar"/></svg></a>
+  <div class="ed-titulo">
+    <span class="ed-projeto">{{ projeto.nome }}</span>
+    <span class="nome">{% if classe %}<svg class="ic"><use href="#i-classe"/></svg> Classe {% endif %}{{ tela.nome }}</span>
+  </div>
+  {% if classe %}<a class="btn mini fantasma" id="propriedades-tela" href="{% url 'classe_config' classe.pk %}?voltar=editor"><svg class="ic"><use href="#i-ajustes"/></svg>Nome e tamanho</a>
+  {% else %}<a class="btn mini fantasma" id="propriedades-tela" href="{% url 'tela_config' tela.pk %}?voltar=editor"><svg class="ic"><use href="#i-ajustes"/></svg>Propriedades da tela</a>{% endif %}
+  <span class="espaco"></span>
+  <div class="ed-ferramentas">
+    <label class="alternar" title="Mostrar grade de 10 px"><input type="checkbox" id="grade" checked><svg class="ic"><use href="#i-grade"/></svg>Grade</label>
+    <label class="zoom" title="Zoom">
+      <select id="zoom">
+        <option value="0.5">50%</option><option value="0.75">75%</option>
+        <option value="1" selected>100%</option><option value="1.5">150%</option>
+        <option value="2">200%</option><option value="3">300%</option><option value="4">400%</option>
+      </select>
+    </label>
+    <button class="btn icone" id="desfazer" type="button" title="Desfazer (Ctrl+Z)"><svg class="ic"><use href="#i-desfazer"/></svg></button>
+  </div>
+  <span id="estado-salvo">Salvo</span>
+  <button class="btn primario" id="salvar" type="button" title="Ctrl+S"><svg class="ic"><use href="#i-salvar"/></svg>Salvar</button>
+  {% if not classe %}<a class="btn executar" id="executar" href="{% url 'executar' projeto.pk %}#{{ tela.nome|urlencode }}"><svg class="ic"><use href="#i-executar"/></svg>Executar</a>{% endif %}
+  <a class="btn fantasma" id="ajuda" href="{% url 'ajuda' %}#{% if classe %}classes{% else %}itens{% endif %}" target="_blank" rel="noopener" title="Ajuda (F1)"><svg class="ic"><use href="#i-ajuda"/></svg>Ajuda</a>
+</div>
+<div class="ed-corpo">
+  <aside class="ed-paleta">
+    <div class="painel-titulo">{% if classe %}Peças{% else %}Itens{% endif %}</div>
+    <div id="paleta"></div>
+    {% if not classe %}<div class="painel-titulo titulo-classes" hidden>Classes do projeto</div>
+    <div id="paleta-classes"></div>{% endif %}
+    <dl class="atalhos">
+      <dt>Clique ou arraste</dt><dd>adiciona</dd>
+      <dt><kbd>Del</kbd></dt><dd>exclui</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>duplica</dd>
+      <dt><kbd>Setas</kbd></dt><dd>movem 1 px</dd>
+      <dt><kbd>Shift</kbd>+<kbd>Setas</kbd></dt><dd>movem 10 px</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>salva</dd>
+    </dl>
+  </aside>
+  <div class="ed-area" id="ed-area"><div id="ed-moldura"><div id="ed-palco" class="grade"></div></div></div>
+  <aside class="ed-props" id="props"></aside>
+</div>
+{{ dados|json_script:"dados" }}
+<script>window.IMAGENS_BASE = '{{ base_imagens|escapejs }}'; window.CSRF = '{{ csrf_token }}';</script>
+<script src="{% estatico 'widgets.js' %}"></script>
+<script src="{% estatico 'editor/appbrowser.js' %}"></script>
+<script src="{% estatico 'editor/editor.js' %}"></script>
+</body>
+</html>

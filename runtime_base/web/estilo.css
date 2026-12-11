@@ -1,0 +1,109 @@
+/* Casca do supervisorio em execucao (cabecalho + area da tela) */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body.runtime {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #010409; color: #e6edf3;
+  font: 14px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.rt-topo {
+  display: flex; align-items: center; gap: 16px; flex: 0 0 auto;
+  height: 46px; padding: 0 14px;
+  background: #161b22; border-bottom: 1px solid #30363d;
+}
+.rt-topo #titulo { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.rt-topo #abas { display: flex; gap: 4px; flex: 1 1 auto; overflow-x: auto; }
+.rt-topo #abas button {
+  height: 30px; padding: 0 14px; white-space: nowrap; cursor: pointer;
+  background: transparent; color: #9da7b3; border: 1px solid transparent; border-radius: 6px;
+  font: inherit;
+}
+.rt-topo #abas button:hover { background: #21262d; color: #e6edf3; }
+.rt-topo #abas button.ativa { background: #1f6feb; color: #fff; }
+.rt-topo #conexoes { display: flex; gap: 6px; }
+.conexao {
+  padding: 3px 10px 3px 22px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+  position: relative; border: 1px solid #30363d; background: #0d1117;
+}
+.conexao::before {
+  content: ""; position: absolute; left: 8px; top: 50%; width: 8px; height: 8px;
+  margin-top: -4px; border-radius: 50%; background: #6e7681;
+}
+.conexao.ok::before { background: #3fb950; }
+.conexao.falha { color: #ffa198; border-color: #6e2b27; }
+.conexao.falha::before { background: #f85149; }
+.rt-topo #relogio { color: #9da7b3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-topo a.sair { color: #9da7b3; text-decoration: none; border: 1px solid #30363d; border-radius: 6px; padding: 4px 10px; white-space: nowrap; }
+.rt-topo a.sair:hover { color: #e6edf3; background: #21262d; }
+#area { flex: 1 1 auto; position: relative; overflow: hidden; }
+#palco { position: absolute; transform-origin: 0 0; overflow: hidden; }
+#aviso {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  max-width: 80vw; padding: 10px 16px; border-radius: 6px; z-index: 10;
+  background: #5a1e1b; color: #ffdcd7; border: 1px solid #f85149;
+}
+.rt-msg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.rt-msg[hidden] { display: none; }
+.rt-msg-caixa { background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px; padding: 20px 22px 16px; min-width: 280px; max-width: 520px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.rt-msg-texto { white-space: pre-wrap; margin-bottom: 16px; font-size: 15px; }
+.rt-msg-caixa button { float: right; background: #1f6feb; color: #fff; border: 0; border-radius: 6px; padding: 7px 22px; font-size: 14px; cursor: pointer; }
+
+/* janela (popup) aberta por objeto ou botao */
+.rt-janela { position: fixed; inset: 0; background: rgba(6, 8, 10, .55); display: flex; align-items: center; justify-content: center; z-index: 40; }
+.rt-janela-caixa { background: #1b2026; border: 1px solid #3a4350; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 60px rgba(0,0,0,.6); }
+.rt-janela-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; padding: 0 6px 0 14px;
+  background: #101317; border-bottom: 1px solid #2a313b; color: #dbe1e8; font: 600 13.5px "Segoe UI", system-ui, sans-serif; }
+.rt-janela-barra button { width: 28px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: #8f9aa8; font-size: 14px; cursor: pointer; }
+.rt-janela-barra button:hover { background: #e5534b; color: #fff; }
+.rt-janela-moldura { position: relative; overflow: hidden; }
+.rt-janela-palco { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.rt-janela-palco > div { position: absolute; }
+
+/* ------------------------------------------------------------ usuários e níveis de acesso */
+.rt-topo .rt-usuario {
+  height: 30px; padding: 0 12px 0 30px; border-radius: 6px; cursor: pointer; white-space: nowrap; font: inherit; font-size: 13px;
+  color: #e6edf3; background: #0d1117 no-repeat 10px 50% / 14px 14px; border: 1px solid #30363d; position: relative;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239da7b3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3.6'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E");
+}
+.rt-topo .rt-usuario:hover { background-color: #21262d; }
+.rt-topo .rt-usuario.logado { border-color: #2f9e68; color: #b5f0cf; }
+.rt-topo .rt-usuario[hidden] { display: none; }
+.rt-usuario-menu { position: fixed; top: 44px; right: 14px; z-index: 70; min-width: 220px; padding: 6px; border-radius: 8px;
+  background: #161b22; border: 1px solid #30363d; box-shadow: 0 10px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+.rt-usuario-menu[hidden] { display: none; }
+.rt-usuario-info { padding: 8px 10px 10px; color: #9da7b3; font-size: 12px; border-bottom: 1px solid #30363d; margin-bottom: 4px; }
+.rt-usuario-menu button { text-align: left; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: #e6edf3;
+  font: inherit; cursor: pointer; }
+.rt-usuario-menu button:hover { background: #21262d; }
+.rt-topo #abas button.bloqueada { color: #6e7681; }
+.rt-topo #abas button.bloqueada::before { content: "🔒 "; font-size: 11px; }
+
+.rt-cadeado { position: absolute; inset: 0; z-index: 5; cursor: not-allowed; border-radius: 4px;
+  background: repeating-linear-gradient(135deg, rgba(1,4,9,.45) 0 6px, rgba(1,4,9,.25) 6px 12px); }
+.rt-cadeado::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 4px;
+  background: #e9a23b no-repeat 50% 50% / 11px 11px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c1407' stroke-width='2.6'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='1.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E"); }
+
+.rt-login { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: rgba(1, 4, 9, .72); backdrop-filter: blur(3px); }
+.rt-login[hidden] { display: none; }
+.rt-login-caixa { width: 340px; max-width: calc(100vw - 32px); padding: 22px 22px 18px; border-radius: 10px;
+  background: #161b22; border: 1px solid #30363d; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.rt-login-cabeca { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.rt-login-cabeca b { display: block; font-size: 17px; }
+.rt-login-cabeca small { color: #9da7b3; font-size: 12px; }
+.rt-login-icone { width: 38px; height: 38px; border-radius: 8px; flex: none; background: rgba(233,162,59,.14) no-repeat 50% 50% / 20px 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9a23b' stroke-width='2'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='1.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E"); }
+.rt-login-motivo { margin: 0 0 10px; color: #f0c27a; font-size: 13px; min-height: 0; }
+.rt-login-motivo:empty { display: none; }
+.rt-login label { display: block; font-size: 12px; color: #9da7b3; margin-top: 10px; }
+.rt-login input { display: block; width: 100%; margin-top: 4px; height: 36px; padding: 0 10px; border-radius: 6px; font: inherit;
+  background: #0d1117; color: #e6edf3; border: 1px solid #30363d; outline: none; }
+.rt-login input:focus { border-color: #e9a23b; box-shadow: 0 0 0 3px rgba(233,162,59,.18); }
+.rt-login-erro { color: #ff8a80; font-size: 13px; margin: 10px 0 0; min-height: 18px; }
+.rt-login-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.rt-login-botoes button { height: 34px; padding: 0 16px; border-radius: 6px; font: inherit; cursor: pointer; border: 1px solid #30363d;
+  background: #21262d; color: #e6edf3; }
+.rt-login-botoes .rt-login-entrar { background: #e9a23b; border-color: #e9a23b; color: #1c1407; font-weight: 600; }
+.rt-login-botoes button:disabled { opacity: .6; cursor: wait; }
+.rt-login-botoes [hidden] { display: none; }

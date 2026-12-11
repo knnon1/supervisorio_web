@@ -1,0 +1,626 @@
+{
+ "formato": "supervisorio-tela",
+ "versao": 1,
+ "origem": "Exemplo",
+ "tela": {
+  "nome": "Motores",
+  "largura": 1280,
+  "altura": 720,
+  "fundo": "#15191e",
+  "fundo_imagem": "",
+  "fundo_ajuste": "cobrir",
+  "itens": [
+   {
+    "tipo": "texto",
+    "nome": "Titulo",
+    "x": 40,
+    "y": 30,
+    "w": 700,
+    "h": 40,
+    "texto": "Motores",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 26,
+    "negrito": true,
+    "alinhamento": "left"
+   },
+   {
+    "tipo": "texto",
+    "nome": "Explicacao",
+    "x": 40,
+    "y": 74,
+    "w": 1150,
+    "h": 28,
+    "texto": "Clique num motor para abrir a janela de comandos (Ligar, Desligar, Manutenção, Reconhecer falha).",
+    "cor": "#8f9aa8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "left"
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Motor",
+    "nome": "M101",
+    "x": 120,
+    "y": 160,
+    "w": 96,
+    "h": 118,
+    "tag_ligado": "",
+    "val_ligado": true,
+    "tag_falha": "",
+    "val_falha": false,
+    "tag_manutencao": "",
+    "val_manutencao": false,
+    "tag_corrente": "",
+    "val_corrente": 12.4
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Motor",
+    "nome": "M102",
+    "x": 420,
+    "y": 160,
+    "w": 96,
+    "h": 118,
+    "tag_ligado": "",
+    "val_ligado": false,
+    "tag_falha": "",
+    "val_falha": false,
+    "tag_manutencao": "",
+    "val_manutencao": true,
+    "tag_corrente": "",
+    "val_corrente": 0
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Motor",
+    "nome": "M103",
+    "x": 720,
+    "y": 160,
+    "w": 96,
+    "h": 118,
+    "tag_ligado": "",
+    "val_ligado": false,
+    "tag_falha": "",
+    "val_falha": true,
+    "tag_manutencao": "",
+    "val_manutencao": false,
+    "tag_corrente": "",
+    "val_corrente": 0
+   },
+   {
+    "tipo": "objeto",
+    "classe": "Motor",
+    "nome": "M104",
+    "x": 1020,
+    "y": 160,
+    "w": 96,
+    "h": 118,
+    "tag_ligado": "",
+    "val_ligado": true,
+    "tag_falha": "",
+    "val_falha": false,
+    "tag_manutencao": "",
+    "val_manutencao": false,
+    "tag_corrente": "simtag1",
+    "val_corrente": 0
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotM101",
+    "x": 88,
+    "y": 290,
+    "w": 160,
+    "h": 24,
+    "texto": "M-101  bomba de água",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotM102",
+    "x": 388,
+    "y": 290,
+    "w": 160,
+    "h": 24,
+    "texto": "M-102  agitador",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotM103",
+    "x": 688,
+    "y": 290,
+    "w": 160,
+    "h": 24,
+    "texto": "M-103  exaustor",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "RotM104",
+    "x": 988,
+    "y": 290,
+    "w": 160,
+    "h": 24,
+    "texto": "M-104  (corrente simtag1)",
+    "cor": "#dbe1e8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "center"
+   },
+   {
+    "tipo": "texto",
+    "nome": "Legenda",
+    "x": 40,
+    "y": 360,
+    "w": 1150,
+    "h": 60,
+    "texto": "Os motores estão com valores fixos para testar sem CLP.\nNo projeto real, selecione o motor e ligue cada propriedade (ligado, falha, manutencao, corrente) a uma tag: a janela passa a escrever nas tags dele.",
+    "cor": "#8f9aa8",
+    "fundo": "",
+    "tamanho": 14,
+    "negrito": false,
+    "alinhamento": "left"
+   }
+  ],
+  "scripts": {},
+  "classe": ""
+ },
+ "janelas": [
+  {
+   "nome": "Motor_Comandos",
+   "largura": 360,
+   "altura": 390,
+   "fundo": "#1b2026",
+   "fundo_imagem": "",
+   "fundo_ajuste": "cobrir",
+   "itens": [
+    {
+     "tipo": "objeto",
+     "classe": "Motor",
+     "nome": "Desenho",
+     "x": 20,
+     "y": 20,
+     "w": 96,
+     "h": 118,
+     "tag_ligado": "@ligado",
+     "val_ligado": false,
+     "tag_falha": "@falha",
+     "val_falha": false,
+     "tag_manutencao": "@manutencao",
+     "val_manutencao": false,
+     "tag_corrente": "@corrente",
+     "val_corrente": 0
+    },
+    {
+     "tipo": "texto",
+     "nome": "TitStatus",
+     "x": 140,
+     "y": 18,
+     "w": 200,
+     "h": 22,
+     "texto": "Estado",
+     "cor": "#8f9aa8",
+     "fundo": "",
+     "tamanho": 13,
+     "negrito": true,
+     "alinhamento": "left"
+    },
+    {
+     "tipo": "lampada",
+     "nome": "LampLigado",
+     "x": 140,
+     "y": 48,
+     "w": 20,
+     "h": 20,
+     "tag": "@ligado",
+     "cor_ligado": "#2f9e68",
+     "cor_desligado": "#2a313a",
+     "formato": "circulo",
+     "invertido": false
+    },
+    {
+     "tipo": "texto",
+     "nome": "TxtLigado",
+     "x": 168,
+     "y": 46,
+     "w": 170,
+     "h": 24,
+     "texto": "Funcionando",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 14,
+     "negrito": false,
+     "alinhamento": "left"
+    },
+    {
+     "tipo": "lampada",
+     "nome": "LampFalha",
+     "x": 140,
+     "y": 78,
+     "w": 20,
+     "h": 20,
+     "tag": "@falha",
+     "cor_ligado": "#e5534b",
+     "cor_desligado": "#2a313a",
+     "formato": "circulo",
+     "invertido": false
+    },
+    {
+     "tipo": "texto",
+     "nome": "TxtFalha",
+     "x": 168,
+     "y": 76,
+     "w": 170,
+     "h": 24,
+     "texto": "Em falha",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 14,
+     "negrito": false,
+     "alinhamento": "left"
+    },
+    {
+     "tipo": "lampada",
+     "nome": "LampManut",
+     "x": 140,
+     "y": 108,
+     "w": 20,
+     "h": 20,
+     "tag": "@manutencao",
+     "cor_ligado": "#e9a23b",
+     "cor_desligado": "#2a313a",
+     "formato": "circulo",
+     "invertido": false
+    },
+    {
+     "tipo": "texto",
+     "nome": "TxtManut",
+     "x": 168,
+     "y": 106,
+     "w": 170,
+     "h": 24,
+     "texto": "Em manutenção",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 14,
+     "negrito": false,
+     "alinhamento": "left"
+    },
+    {
+     "tipo": "valor",
+     "nome": "ValCorrente",
+     "x": 140,
+     "y": 138,
+     "w": 120,
+     "h": 30,
+     "tag": "@corrente",
+     "casas": 1,
+     "unidade": "A",
+     "cor": "#dbe1e8",
+     "fundo": "#11151a",
+     "tamanho": 16,
+     "alinhamento": "right"
+    },
+    {
+     "tipo": "texto",
+     "nome": "TitComandos",
+     "x": 20,
+     "y": 186,
+     "w": 200,
+     "h": 22,
+     "texto": "Comandos",
+     "cor": "#8f9aa8",
+     "fundo": "",
+     "tamanho": 13,
+     "negrito": true,
+     "alinhamento": "left"
+    },
+    {
+     "tipo": "botao",
+     "nome": "BtLigar",
+     "x": 20,
+     "y": 214,
+     "w": 150,
+     "h": 44,
+     "tag": "@ligado",
+     "texto": "Ligar",
+     "acao": "ligar",
+     "valor": 1,
+     "cor": "#2a6b4b",
+     "cor_ativo": "#2f9e68",
+     "cor_texto": "#ffffff",
+     "tamanho": 15,
+     "scripts": {}
+    },
+    {
+     "tipo": "botao",
+     "nome": "BtDesligar",
+     "x": 190,
+     "y": 214,
+     "w": 150,
+     "h": 44,
+     "tag": "@ligado",
+     "texto": "Desligar",
+     "acao": "desligar",
+     "valor": 1,
+     "cor": "#3a414b",
+     "cor_ativo": "#3a414b",
+     "cor_texto": "#ffffff",
+     "tamanho": 15
+    },
+    {
+     "tipo": "botao",
+     "nome": "BtManutencao",
+     "x": 20,
+     "y": 270,
+     "w": 150,
+     "h": 44,
+     "tag": "@manutencao",
+     "texto": "Manutenção",
+     "acao": "alternar",
+     "valor": 1,
+     "cor": "#3a414b",
+     "cor_ativo": "#e9a23b",
+     "cor_texto": "#ffffff",
+     "tamanho": 15
+    },
+    {
+     "tipo": "botao",
+     "nome": "BtReconhecer",
+     "x": 190,
+     "y": 270,
+     "w": 150,
+     "h": 44,
+     "tag": "@falha",
+     "texto": "Reconhecer falha",
+     "acao": "desligar",
+     "valor": 1,
+     "cor": "#5a2a27",
+     "cor_ativo": "#5a2a27",
+     "cor_texto": "#ffffff",
+     "tamanho": 15
+    },
+    {
+     "tipo": "navegacao",
+     "nome": "BtFechar",
+     "x": 190,
+     "y": 330,
+     "w": 150,
+     "h": 40,
+     "modo": "fechar",
+     "tela": "",
+     "texto": "Fechar",
+     "cor": "#2a313a",
+     "cor_texto": "#dbe1e8",
+     "tamanho": 14
+    }
+   ],
+   "scripts": {},
+   "classe": "Motor"
+  }
+ ],
+ "classes": [
+  {
+   "nome": "Motor",
+   "descricao": "Motor com status, falha, manutenção e corrente; clique abre os comandos",
+   "largura": 96,
+   "altura": 118,
+   "janela": "Motor_Comandos",
+   "propriedades": [
+    {
+     "nome": "ligado",
+     "tipo": "bool",
+     "padrao": false,
+     "descricao": "Motor funcionando (retorno)"
+    },
+    {
+     "nome": "falha",
+     "tipo": "bool",
+     "padrao": false,
+     "descricao": "Falha do motor (relé térmico, inversor...)"
+    },
+    {
+     "nome": "manutencao",
+     "tipo": "bool",
+     "padrao": false,
+     "descricao": "Bloqueado para manutenção"
+    },
+    {
+     "nome": "corrente",
+     "tipo": "numero",
+     "padrao": 0,
+     "descricao": "Corrente em A"
+    }
+   ],
+   "itens": [
+    {
+     "tipo": "retangulo",
+     "nome": "Base",
+     "x": 18,
+     "y": 86,
+     "w": 60,
+     "h": 8,
+     "fundo": "#5b6570",
+     "borda": "#dbe1e8",
+     "espessura": 1,
+     "raio": 2,
+     "tag": "",
+     "cor_ativo": "#2f9e68"
+    },
+    {
+     "tipo": "forma",
+     "nome": "Carcaca",
+     "x": 8,
+     "y": 6,
+     "w": 80,
+     "h": 80,
+     "formato": "elipse",
+     "fundo": "#5b6570",
+     "borda": "#dbe1e8",
+     "espessura": 2,
+     "rotacao": 0,
+     "tag": "",
+     "cor_ativo": "#2f9e68",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#2f9e68"
+      },
+      {
+       "prop": "falha",
+       "op": "ligado",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#e5534b"
+      },
+      {
+       "prop": "falha",
+       "op": "ligado",
+       "valor": "",
+       "attr": "_piscar",
+       "res": "true"
+      },
+      {
+       "prop": "manutencao",
+       "op": "ligado",
+       "valor": "",
+       "attr": "borda",
+       "res": "#e9a23b"
+      },
+      {
+       "prop": "ligado",
+       "op": "falha",
+       "valor": "",
+       "attr": "fundo",
+       "res": "#3a2020"
+      }
+     ]
+    },
+    {
+     "tipo": "forma",
+     "nome": "Rotor",
+     "x": 14,
+     "y": 44,
+     "w": 68,
+     "h": 4,
+     "formato": "linha",
+     "fundo": "",
+     "borda": "#ffffff",
+     "espessura": 3,
+     "rotacao": 0,
+     "tag": "",
+     "cor_ativo": "#2f9e68",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "desligado",
+       "valor": "",
+       "attr": "_visivel",
+       "res": "false"
+      },
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "_girar",
+       "res": "true"
+      },
+      {
+       "prop": "ligado",
+       "op": "ligado",
+       "valor": "",
+       "attr": "_opacidade",
+       "res": "0.45"
+      }
+     ]
+    },
+    {
+     "tipo": "texto",
+     "nome": "Letra",
+     "x": 8,
+     "y": 6,
+     "w": 80,
+     "h": 80,
+     "texto": "M",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 34,
+     "negrito": true,
+     "alinhamento": "center"
+    },
+    {
+     "tipo": "texto",
+     "nome": "SeloManutencao",
+     "x": 62,
+     "y": 0,
+     "w": 34,
+     "h": 18,
+     "texto": "MAN",
+     "cor": "#1c1407",
+     "fundo": "#e9a23b",
+     "tamanho": 11,
+     "negrito": true,
+     "alinhamento": "center",
+     "animacoes": [
+      {
+       "prop": "manutencao",
+       "op": "desligado",
+       "valor": "",
+       "attr": "_visivel",
+       "res": "false"
+      }
+     ]
+    },
+    {
+     "tipo": "texto",
+     "nome": "Corrente",
+     "x": 0,
+     "y": 98,
+     "w": 96,
+     "h": 20,
+     "texto": "{corrente:1} A",
+     "cor": "#dbe1e8",
+     "fundo": "",
+     "tamanho": 13,
+     "negrito": false,
+     "alinhamento": "center",
+     "animacoes": [
+      {
+       "prop": "ligado",
+       "op": "desligado",
+       "valor": "",
+       "attr": "cor",
+       "res": "#697584"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "imagens": [],
+ "tags": [
+  {
+   "nome": "simtag1",
+   "tipo": "REAL",
+   "descricao": ""
+  }
+ ]
+}

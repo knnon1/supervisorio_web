@@ -1,0 +1,23 @@
+{% load static estaticos %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ projeto.nome }}</title>
+<link rel="stylesheet" href="{% estatico 'estilo.css' %}">
+</head>
+<body class="runtime">
+<header class="rt-topo">
+  <span id="titulo"></span>
+  <nav id="abas"></nav>
+  <span id="conexoes"></span>
+  <span id="relogio"></span>
+  <a class="sair" href="{% url 'executar_parar' projeto.pk %}">■ Parar e voltar ao editor</a>
+</header>
+<main id="area"><div id="palco"></div></main>
+<div id="aviso" hidden></div>
+<script>window.IMAGENS_BASE = '{{ base_imagens|escapejs }}'; window.API_BASE = '{{ api }}'; window.CSRF = '{{ csrf_token }}';</script>
+<script src="{% estatico 'widgets.js' %}"></script>
+<script src="{% estatico 'runtime.js' %}"></script>
+</body>
+</html>

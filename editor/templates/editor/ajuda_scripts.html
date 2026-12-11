@@ -1,0 +1,35 @@
+<details class="ajuda-scripts">
+  <summary>Referência dos scripts (Python) · <a href="{% url 'ajuda' %}#scripts" target="_blank" rel="noopener">ajuda completa</a></summary>
+  <p>Os scripts são escritos em Python e rodam no servidor do supervisório, no estilo dos scripts do Elipse E3.
+    Use <b>Tab</b> para indentar.</p>
+  <table>
+    <tr><td><code>Tags["Nivel"]</code></td><td>lê o valor da tag; <code>Tags["SP"] = 50</code> escreve no CLP</td></tr>
+    <tr><td><code>Application.GetObject("Nivel")</code></td><td>objeto da tag: <code>.Value</code> (leitura/escrita), <code>.Good</code>, <code>.Quality</code>, <code>.Name</code></td></tr>
+    <tr><td><code>Application.GetValue / SetValue / ToggleValue</code></td><td>atalhos para ler, escrever e alternar uma tag</td></tr>
+    <tr><td><code>Application.OpenScreen("Tela", Arg)</code></td><td>abre uma tela (scripts de tela/item); <code>Arg</code> chega no <code>OnPreShow</code></td></tr>
+    <tr><td><code>Application.Trace("texto")</code>, <code>print()</code></td><td>escreve no log (janela do servidor)</td></tr>
+    <tr><td><code>MsgBox("texto")</code></td><td>mostra uma mensagem no navegador que gerou o evento</td></tr>
+    <tr><td><code>Me</code></td><td>o objeto do evento: o item, a tela ou a tag</td></tr>
+    <tr><td><code>Screen.Item("Botao1")</code></td><td>outro item da tela: <code>.Visible</code>, <code>.Enabled</code>, <code>.Caption</code>/<code>.texto</code>, <code>.ForegroundColor</code>/<code>.cor</code>, <code>.BackgroundColor</code>/<code>.fundo</code>, <code>.X</code>, <code>.Y</code>, <code>.Width</code>, <code>.Height</code>, <code>.Value</code> (tag do item)</td></tr>
+    <tr><td><code>RGB(255, 0, 0)</code></td><td>cor para as propriedades de cor</td></tr>
+  </table>
+  <p>Eventos: itens — <b>Click</b>, <b>DblClick</b>, <b>MouseDown</b>/<b>MouseUp</b> (<code>Button</code>, <code>ShiftState</code>, <code>MouseX</code>, <code>MouseY</code>),
+    <b>Validate</b> na Entrada (<code>NewValue</code>; faça <code>Cancel = True</code> para não escrever);
+    telas — <b>OnPreShow</b> (<code>Arg</code>), <b>OnShow</b>, <b>OnHide</b>;
+    tags — <b>OnRead</b>, <b>OnValueChanged</b> (<code>Value</code>, <code>OldValue</code>);
+    projeto — <b>Global</b>, <b>OnStartRunning</b>, <b>OnStopRunning</b>.</p>
+  <p>Alterações de propriedades feitas por script valem para aquele navegador até a tela ser reaberta.
+    Um script que passe de 5 s é interrompido. A escrita em tag vai para a fila do CLP: o novo valor aparece na próxima leitura.</p>
+</details>
+<script>
+document.addEventListener('keydown', function (ev) {
+  var t = ev.target;
+  if (ev.key !== 'Tab' || !t.classList || !t.classList.contains('codigo')) return;
+  ev.preventDefault();
+  var i = t.selectionStart, f = t.selectionEnd, v = t.value;
+  if (i === f && !ev.shiftKey) { t.setRangeText('    ', i, f, 'end'); return; }
+  var ini = v.lastIndexOf('\n', i - 1) + 1, bloco = v.slice(ini, f);
+  var novo = ev.shiftKey ? bloco.replace(/^ {1,4}/gm, '') : bloco.replace(/^/gm, '    ');
+  t.setRangeText(novo, ini, f, 'select');
+});
+</script>

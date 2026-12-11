@@ -1,0 +1,295 @@
+{% extends "editor/base.html" %}
+{% block titulo %}{{ projeto.nome }}{% endblock %}
+{% block trilha %}<i class="sep"></i>{{ projeto.nome }}{% endblock %}
+{% block topo_acoes %}
+<a class="btn executar" href="{% url 'executar' projeto.pk %}"><svg class="ic"><use href="#i-executar"/></svg>Executar</a>
+{% endblock %}
+{% block classe_conteudo %}com-menu{% endblock %}
+{% block mensagens %}{% endblock %}
+{% block conteudo %}
+<div class="projeto-layout">
+<aside class="menu-lateral">
+  <div class="menu-projeto">
+    <div class="menu-nome" title="{{ projeto.nome }}">{{ projeto.nome }}</div>
+    {% if projeto.descricao %}<div class="menu-desc">{{ projeto.descricao|truncatechars:120 }}</div>{% endif %}
+  </div>
+  <nav class="menu-secoes">
+    <a href="#conexoes" data-secao="conexoes"><svg class="ic"><use href="#i-conexao"/></svg>Conexões<em>{{ conexoes|length }}</em></a>
+    <a href="#tags" data-secao="tags"><svg class="ic"><use href="#i-tag"/></svg>Tags<em>{{ tags|length }}</em></a>
+    <a href="#telas" data-secao="telas"><svg class="ic"><use href="#i-tela"/></svg>Telas<em>{{ telas|length }}</em></a>
+    <a href="#classes" data-secao="classes"><svg class="ic"><use href="#i-classe"/></svg>Classes de objetos<em>{{ classes|length }}</em></a>
+    <a href="#imagens" data-secao="imagens"><svg class="ic"><use href="#i-imagem"/></svg>Imagens<em>{{ imagens|length }}</em></a>
+    <a href="#usuarios" data-secao="usuarios"><svg class="ic"><use href="#i-usuario"/></svg>Usuários{% if usuarios %}<em>{{ usuarios|length }}</em>{% endif %}</a>
+    <a href="#bancos" data-secao="bancos"><svg class="ic"><use href="#i-banco"/></svg>Banco de dados{% if bancos %}<em>{{ bancos|length }}</em>{% endif %}</a>
+    <a href="#gerar" data-secao="gerar"><svg class="ic"><use href="#i-pacote"/></svg>Gerar e salvar{% if pendencias %}<em class="alerta" title="Avisos">{{ pendencias|length }}</em>{% endif %}</a>
+  </nav>
+  <nav class="menu-links">
+    <a href="{% url 'projeto_scripts' projeto.pk %}"><svg class="ic"><use href="#i-codigo"/></svg>Scripts do projeto{% if projeto.scripts %}<em>{{ projeto.scripts|length }}</em>{% endif %}</a>
+    <a href="{% url 'projeto_editar' projeto.pk %}"><svg class="ic"><use href="#i-ajustes"/></svg>Configurações</a>
+    <a href="{% url 'executar' projeto.pk %}"><svg class="ic"><use href="#i-executar"/></svg>Executar no editor</a>
+  </nav>
+  <form class="menu-excluir" method="post" action="{% url 'projeto_excluir' projeto.pk %}" data-confirmar="Excluir o projeto '{{ projeto.nome }}' com todas as telas, tags e conexões?">
+    {% csrf_token %}<button class="btn mini perigo" type="submit"><svg class="ic"><use href="#i-lixo"/></svg>Excluir projeto</button>
+  </form>
+</aside>
+<div class="projeto-conteudo">
+  {% if messages %}<ul class="mensagens">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+
+<section class="cartao" id="conexoes">
+  <header><h2>Conexões com CLP <span class="qtd">{{ conexoes|length }}</span></h2><span class="espaco"></span>
+    <a class="btn mini primario" href="{% url 'conexao_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova conexão</a></header>
+  {% if conexoes %}
+  <table class="lista">
+    <tr><th>Nome</th><th>Tipo</th><th>Endereço</th><th>Leitura</th><th></th></tr>
+    {% for c in conexoes %}
+    <tr>
+      <td><b>{{ c.nome }}</b></td>
+      <td><span class="etiqueta {% if 'rockwell' in c.tipo %}rockwell{% elif 'siemens' in c.tipo %}siemens{% elif 'modbus' in c.tipo %}modbus{% elif 'mitsubishi' in c.tipo %}mitsubishi{% elif 'omron' in c.tipo %}omron{% elif c.tipo == 'opcua' %}opcua{% endif %}">{{ c.get_tipo_display }}</span></td>
+      <td>{% if c.tipo == 'simulador' %}—{% elif c.tipo == 'siemens_pcadapter' %}<code>{{ c.ponto_acesso }}</code> → MPI {{ c.mpi_endereco }}{% elif c.tipo == 'opcua' %}<code>{{ c.url }}</code>{% if c.seguranca != 'nenhuma' %} <svg class="ic mini" aria-label="Criptografado"><use href="#i-cadeado"/></svg>{% endif %}{% else %}<code>{{ c.ip }}</code>{% if c.tipo == 'siemens_s7' %} rack {{ c.rack }} slot {{ c.slot }}{% elif c.tipo == 'siemens_mpi' %} → MPI {{ c.mpi_endereco }}{% if c.tsap_remoto %} (TSAP {{ c.tsap_remoto }}){% endif %}{% elif c.tipo == 'rockwell_logix' %} slot {{ c.slot }}{% elif c.tipo == 'modbus_tcp' %} porta {{ c.porta }} unidade {{ c.unidade }}{% elif c.tipo == 'mitsubishi_mc' or 'omron' in c.tipo %} porta {{ c.porta }}{% endif %}{% endif %}</td>
+      <td class="nowrap">{{ c.intervalo_ms }} ms</td>
+      <td class="acoes">
+        <button class="btn mini" type="button" data-testar="{% url 'conexao_testar' c.pk %}" data-alvo="teste-{{ c.pk }}">Testar</button>
+        <a class="btn mini" href="{% url 'conexao_editar' c.pk %}">Editar</a>
+        <form class="inline" method="post" action="{% url 'conexao_excluir' c.pk %}" data-confirmar="Excluir a conexão '{{ c.nome }}' e as {{ c.tags.count }} tag(s) ligadas a ela?">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    <tr class="linha-teste" hidden><td colspan="5"><div class="resultado-teste" id="teste-{{ c.pk }}"></div></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="vazio">Nenhuma conexão. Cadastre o CLP (ou um Simulador para testar sem CLP).</div>{% endif %}
+</section>
+
+<section class="cartao" id="tags">
+  <header><h2>Tags <span class="qtd">{{ tags|length }}</span></h2><span class="espaco"></span>
+    <a class="btn mini primario" href="{% url 'tag_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova tag</a></header>
+  {% if tags %}
+  <table class="lista">
+    <tr><th>Nome</th><th>Conexão</th><th>Endereço</th><th>Tipo</th><th>Descrição</th><th>Uso</th><th></th></tr>
+    {% for t in tags %}
+    <tr>
+      <td><b>{{ t.nome }}</b>{% if t.nivel %} <span class="nivel-selo n{{ t.nivel }}" title="Nível mínimo para escrever"><svg class="ic"><use href="#i-cadeado"/></svg>{{ t.nivel }}</span>{% endif %}</td>
+      <td>{{ t.conexao.nome }}</td>
+      <td>{% if t.endereco %}<code>{{ t.endereco }}</code>{% else %}—{% endif %}</td>
+      <td>{{ t.tipo }}</td>
+      <td>{{ t.descricao }}{% if t.scripts %} <span class="etiqueta script" title="{{ t.scripts|join:', ' }}">script</span>{% endif %}{% if t.historico %} <span class="etiqueta historico" title="Grava histórico{% if t.banda_morta %}, banda morta {{ t.banda_morta }}{% endif %}{% if t.historico_periodo_s %}, a cada {{ t.historico_periodo_s }} s{% endif %}">histórico</span>{% endif %}</td>
+      <td>{{ t.uso }} item(ns)</td>
+      <td class="acoes">
+        <a class="btn mini" href="{% url 'tag_editar' t.pk %}">Editar</a>
+        <form class="inline" method="post" action="{% url 'tag_excluir' t.pk %}" data-confirmar="Excluir a tag '{{ t.nome }}'?{% if t.uso %} Ela é usada em {{ t.uso }} item(ns) de tela.{% endif %}">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="vazio">Nenhuma tag. As tags ligam os itens das telas aos endereços do CLP.</div>{% endif %}
+</section>
+
+<section class="cartao" id="telas">
+  <header><h2>Telas <span class="qtd">{{ telas|length }}</span></h2><span class="espaco"></span>
+    <form class="inline" method="post" enctype="multipart/form-data" action="{% url 'telas_importar' projeto.pk %}" id="form-telas">
+      {% csrf_token %}
+      <input type="file" name="arquivos" id="arquivos-tela" multiple accept=".svtela,application/json" hidden>
+      <label class="btn mini" for="arquivos-tela" title="Importa telas exportadas (.svtela) de outro projeto"><svg class="ic"><use href="#i-subir"/></svg>Importar tela</label>
+    </form>
+    <a class="btn mini primario" href="{% url 'tela_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova tela</a></header>
+  {% if telas %}
+  <table class="lista">
+    <tr><th>Nome</th><th>Tamanho</th><th>Itens</th><th></th></tr>
+    {% for t in telas %}
+    <tr>
+      <td><b>{{ t.nome }}</b>{% if projeto.tela_inicial_id == t.pk %} <span class="etiqueta">inicial</span>{% endif %}{% if t.nivel %} <span class="nivel-selo n{{ t.nivel }}" title="Nível mínimo para abrir"><svg class="ic"><use href="#i-cadeado"/></svg>{{ t.nivel }}</span>{% endif %}{% if t.classe %} <span class="etiqueta prop-numero" title="Abre como janela (popup) de um objeto">janela de {{ t.classe }}</span>{% endif %}</td>
+      <td>{{ t.largura }} × {{ t.altura }}</td>
+      <td>{{ t.itens|length }}</td>
+      <td class="acoes">
+        <a class="btn mini azul" href="{% url 'tela_editor' t.pk %}">Editar tela</a>
+        <a class="btn mini" href="{% url 'tela_config' t.pk %}">Propriedades</a>
+        <form class="inline" method="post" action="{% url 'tela_duplicar' t.pk %}">{% csrf_token %}<button class="btn mini" type="submit">Duplicar</button></form>
+        <a class="btn mini" href="{% url 'tela_exportar' t.pk %}" title="Salva a tela (com as imagens usadas) em um arquivo .svtela"><svg class="ic"><use href="#i-baixar"/></svg>Exportar</a>
+        <form class="inline" method="post" action="{% url 'tela_excluir' t.pk %}" data-confirmar="Excluir a tela '{{ t.nome }}'?">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="vazio">Nenhuma tela. Crie uma tela ou importe uma exportada de outro projeto (.svtela).</div>{% endif %}
+</section>
+
+<section class="cartao" id="classes">
+  <header><h2>Classes de objetos <span class="qtd">{{ classes|length }}</span></h2>
+    <a class="btn mini primario" href="{% url 'classe_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova classe</a></header>
+  {% if classes %}
+  <table class="lista">
+    <tr><th>Classe</th><th>Propriedades</th><th>Peças</th><th>Usos nas telas</th><th></th></tr>
+    {% for c in classes %}
+    <tr>
+      <td><b>{{ c.nome }}</b>{% if c.janela %} <span class="etiqueta" title="Janela aberta ao clicar no objeto">clique abre {{ c.janela }}</span>{% endif %}{% if c.descricao %}<br><small>{{ c.descricao }}</small>{% endif %}</td>
+      <td>{% for p in c.propriedades %}<span class="etiqueta prop-{{ p.tipo }}" title="{{ p.tipo }}">{{ p.nome }}</span> {% empty %}<small>nenhuma</small>{% endfor %}</td>
+      <td class="nowrap">{{ c.itens|length }}{% if c.qtd_animacoes %} <small>· {{ c.qtd_animacoes }} animação(ões)</small>{% endif %}</td>
+      <td>{{ c.uso }}</td>
+      <td class="acoes">
+        <a class="btn mini azul" href="{% url 'classe_editor' c.pk %}">Editar classe</a>
+        <a class="btn mini" href="{% url 'classe_config' c.pk %}">Dados</a>
+        <form class="inline" method="post" action="{% url 'classe_duplicar' c.pk %}">{% csrf_token %}<button class="btn mini" type="submit">Duplicar</button></form>
+        <form class="inline" method="post" action="{% url 'classe_excluir' c.pk %}" data-confirmar="Excluir a classe '{{ c.nome }}'?{% if c.uso %} Ela é usada {{ c.uso }} vez(es) nas telas; esses objetos vão aparecer como 'classe inexistente'.{% endif %}">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="vazio">Crie objetos reutilizáveis, como uma <b>Válvula</b> com propriedades próprias
+    (<code>aberta</code>, <code>falha</code>, <code>manutencao</code>) e animações em cada peça do desenho.
+    Depois é só colocar o objeto nas telas e ligar cada propriedade a uma tag.</div>{% endif %}
+</section>
+
+<section class="cartao" id="imagens">
+  <header><h2>Imagens <span class="qtd">{{ imagens|length }}</span></h2><span class="espaco"></span>
+    <form class="inline" method="post" enctype="multipart/form-data" action="{% url 'imagens_importar' projeto.pk %}" id="form-imagens">
+      {% csrf_token %}
+      <input type="file" name="arquivos" id="arquivos-imagem" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,image/*" hidden>
+      <label class="btn mini primario" for="arquivos-imagem"><svg class="ic"><use href="#i-mais"/></svg>Importar imagens</label>
+    </form></header>
+  {% if imagens %}
+  <div class="galeria">
+    {% for i in imagens %}
+    <figure>
+      <a href="{% url 'imagem_arquivo' projeto.pk i.nome %}" target="_blank" rel="noopener"><img src="{% url 'imagem_arquivo' projeto.pk i.nome %}?v={{ i.criado_em|date:'U' }}" alt="{{ i.nome }}" loading="lazy"></a>
+      <figcaption title="{{ i.nome }}">{{ i.nome }}</figcaption>
+      <div class="info">{{ i.tamanho|filesizeformat }} · {{ i.uso }} uso(s)</div>
+      <form method="post" action="{% url 'imagem_excluir' i.pk %}" data-confirmar="Excluir a imagem '{{ i.nome }}'?{% if i.uso %} Ela é usada em {{ i.uso }} lugar(es) das telas.{% endif %}">
+        {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}<div class="vazio">Nenhuma imagem. Importe PNG, JPG, GIF, WEBP, BMP ou SVG (até 10 MB cada) para usar no item Imagem ou como fundo de tela. Importar um arquivo com o mesmo nome substitui a imagem.</div>{% endif %}
+</section>
+
+<section class="cartao" id="usuarios">
+  <header><h2>Usuários e níveis de acesso <span class="qtd">{{ usuarios|length }}</span></h2><span class="espaco"></span>
+    <a class="btn mini fantasma" href="{% url 'ajuda' %}#usuarios" target="_blank" rel="noopener"><svg class="ic"><use href="#i-ajuda"/></svg>Como funciona</a>
+    <a class="btn mini primario" href="{% url 'usuario_novo' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Novo usuário</a></header>
+  {% if usuarios %}
+  <table class="lista">
+    <tr><th>Usuário</th><th>Nível</th><th>Situação</th><th></th></tr>
+    {% for u in usuarios %}
+    <tr>
+      <td><b>{{ u.nome }}</b>{% if u.nome_completo %}<br><small>{{ u.nome_completo }}</small>{% endif %}</td>
+      <td><span class="nivel-selo n{{ u.nivel }}">{{ u.get_nivel_display }}</span></td>
+      <td>{% if u.ativo %}<span class="etiqueta ok">ativo</span>{% else %}<span class="etiqueta">desativado</span>{% endif %}</td>
+      <td class="acoes">
+        <a class="btn mini" href="{% url 'usuario_editar' u.pk %}">Editar / trocar senha</a>
+        <form class="inline" method="post" action="{% url 'usuario_excluir' u.pk %}" data-confirmar="Excluir o usuário '{{ u.nome }}'?">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <form class="acesso-form" method="post" action="{% url 'projeto_acesso' projeto.pk %}">
+    {% csrf_token %}
+    <label class="acesso-chave">{{ form_acesso.exigir_login }} <span><b>Exigir login para abrir o supervisório</b><small>{{ form_acesso.exigir_login.help_text }}</small></span></label>
+    <label class="acesso-min"><span>Sair sozinho após</span>{{ form_acesso.sessao_minutos }}<span>min sem operar <small>(0 = nunca)</small></span></label>
+    <button class="btn mini" type="submit">Salvar</button>
+  </form>
+  {% else %}<div class="vazio">Sem usuários, qualquer pessoa com o endereço do supervisório opera tudo.
+    Crie usuários com <b>níveis de 1 a 9</b> (ex.: 1 Operador, 5 Supervisor, 9 Administrador) e defina o
+    <b>nível de acesso</b> das telas, dos botões, das entradas e dos objetos. Quem não tiver o nível vê o comando com
+    um cadeado e precisa entrar com um usuário. O servidor também confere o nível antes de escrever no CLP.</div>{% endif %}
+</section>
+
+<section class="cartao" id="bancos">
+  <header><h2>Banco de dados <span class="qtd">{{ bancos|length }}</span></h2><span class="espaco"></span>
+    <a class="btn mini primario" href="{% url 'banco_novo' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Adicionar banco</a></header>
+  {% if bancos %}
+  <table class="lista">
+    <tr><th>Nome</th><th>Tipo</th><th>Servidor</th><th>Histórico</th><th></th></tr>
+    {% for b in bancos %}
+    <tr{% if not b.ativo %} class="inativo"{% endif %}>
+      <td><b>{{ b.nome }}</b>{% if not b.ativo %} <span class="etiqueta">desativado</span>{% endif %}</td>
+      <td><span class="etiqueta banco">{{ b.get_tipo_display }}</span></td>
+      <td><code class="quebra">{{ b.usuario }}@{{ b.host }}:{{ b.porta }}/{{ b.banco }}</code>{% if b.ssl %} <svg class="ic mini" aria-label="SSL"><use href="#i-cadeado"/></svg>{% endif %}</td>
+      <td>{% if b.historico %}<code>{{ b.esquema }}.{{ b.tabela }}</code><br><small>{{ tags_historico }} tag(s) gravando</small>{% else %}—{% endif %}</td>
+      <td class="acoes">
+        <button class="btn mini" type="button" data-testar="{% url 'banco_testar' b.pk %}" data-alvo="teste-banco-{{ b.pk }}">Testar</button>
+        <a class="btn mini" href="{% url 'banco_editar' b.pk %}">Editar</a>
+        <form class="inline" method="post" action="{% url 'banco_excluir' b.pk %}" data-confirmar="Remover o banco '{{ b.nome }}' do projeto? Os dados já gravados no servidor não são apagados.">
+          {% csrf_token %}<button class="btn mini perigo" type="submit">Excluir</button></form>
+      </td>
+    </tr>
+    <tr class="linha-teste" hidden><td colspan="5"><div class="resultado-teste" id="teste-banco-{{ b.pk }}"></div></td></tr>
+    {% endfor %}
+  </table>
+  <p class="ajuda" style="margin:12px 16px">Para gravar uma tag, edite-a e marque <b>gravar histórico no banco de dados</b>.
+    Nos scripts: <code>db = Application.GetDatabase("{{ bancos.0.nome }}")</code> e <code>db.Query("SELECT ...")</code>.</p>
+  {% else %}<div class="vazio">Opcional. Adicione um banco PostgreSQL para gravar o histórico das tags e consultar dados pelos scripts.
+    Sem banco, o supervisório funciona normalmente.</div>{% endif %}
+</section>
+
+<section class="cartao" id="gerar">
+  <header><h2>Gerar e salvar</h2></header>
+  <div class="corpo">
+    {% if pendencias %}<ul class="pendencias">{% for p in pendencias %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+    <div class="duas-colunas">
+      <div>
+        <b>Supervisório para execução (ZIP)</b>
+        <p>Contém o servidor, as telas e os drivers de CLP. Roda offline em qualquer computador com Python,
+          na porta {{ projeto.porta }}. É somente de execução: não inclui o editor e não pode ser reaberto para edição.</p>
+        <a class="btn primario" href="{% url 'exportar_zip' projeto.pk %}"><svg class="ic"><use href="#i-pacote"/></svg>Gerar ZIP do supervisório</a>
+      </div>
+      <div>
+        <b>Arquivo base para edição ({{ extensao_base }})</b>
+        <p>Cópia editável do projeto, para backup ou para continuar o desenvolvimento em outro computador
+          com o editor. É o único arquivo que o editor consegue abrir.</p>
+        <a class="btn" href="{% url 'exportar_base' projeto.pk %}"><svg class="ic"><use href="#i-salvar"/></svg>Salvar arquivo base</a>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+/* mostra uma secao por vez, escolhida no menu lateral (#conexoes, #tags...) */
+(function () {
+  var secoes = Array.prototype.slice.call(document.querySelectorAll('.projeto-conteudo > section'));
+  var links = document.querySelectorAll('.menu-secoes a');
+  function mostrar() {
+    var id = location.hash.slice(1);
+    if (!document.getElementById(id) || !document.getElementById(id).matches('.projeto-conteudo > section')) id = 'conexoes';
+    secoes.forEach(function (s) { s.hidden = s.id !== id; });
+    links.forEach(function (a) { a.classList.toggle('ativo', a.dataset.secao === id); });
+    window.scrollTo(0, 0);
+  }
+  document.body.classList.add('secoes-js');
+  window.addEventListener('hashchange', mostrar);
+  mostrar();
+})();
+document.getElementById('arquivos-tela').addEventListener('change', function () {
+  if (this.files.length) document.getElementById('form-telas').submit();
+});
+</script>
+<script>
+document.getElementById('arquivos-imagem').addEventListener('change', function () {
+  if (this.files.length) document.getElementById('form-imagens').submit();
+});
+</script>
+<script>
+(function () {
+  var csrf = '{{ csrf_token }}';
+  document.querySelectorAll('[data-testar]').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      var alvo = document.getElementById(botao.dataset.alvo);
+      alvo.className = 'resultado-teste';
+      alvo.textContent = 'Testando...';
+      alvo.closest('tr').hidden = false;
+      botao.disabled = true;
+      fetch(botao.dataset.testar, { method: 'POST', headers: { 'X-CSRFToken': csrf } })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { alvo.className = 'resultado-teste ' + (r.ok ? 'ok' : 'falha'); alvo.textContent = r.mensagem; })
+        .catch(function () { alvo.className = 'resultado-teste falha'; alvo.textContent = 'Erro no teste.'; })
+        .then(function () { botao.disabled = false; });
+    });
+  });
+})();
+</script>
+{% endblock %}

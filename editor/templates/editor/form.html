@@ -1,0 +1,149 @@
+{% extends "editor/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block trilha %}{% if projeto %}<i class="sep"></i><a href="{% url 'projeto' projeto.pk %}">{{ projeto.nome }}</a>{% endif %}{% endblock %}
+{% block classe_conteudo %}estreito{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{{ titulo }}</h1></div>
+<form method="post" class="cartao" novalidate>
+  <div class="corpo">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for campo in form %}
+    <div class="campo" data-campo="{{ campo.name }}">
+      <label for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>
+      {{ campo }}
+      {% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}
+      {{ campo.errors }}
+    </div>
+    {% endfor %}
+    {% if ajuda_scripts %}{% include "editor/ajuda_scripts.html" %}{% endif %}
+    <div class="acoes-form">
+      <button class="btn primario" type="submit">Salvar</button>
+      {% if salvar_e_nova %}<button class="btn" type="submit" name="salvar_e_nova" value="1">Salvar e criar outra</button>{% endif %}
+      <a class="btn" href="{{ voltar }}">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+{% if form_conexao %}
+<script>
+(function () {
+  var tipo = document.getElementById('id_tipo');
+  var PORTAS = { siemens_mpi: 102, modbus_tcp: 502, mitsubishi_mc: 5007, omron_fins_tcp: 9600, omron_fins_udp: 9600 };
+  function ajustar() {
+    var t = tipo.value;
+    document.querySelector('[data-campo=rack]').hidden = t !== 'siemens_s7';
+    var omron = t === 'omron_fins_tcp' || t === 'omron_fins_udp';
+    document.querySelector('[data-campo=slot]').hidden = !(t === 'siemens_s7' || t === 'rockwell_logix');
+    document.querySelector('[data-campo=porta]').hidden = !(t === 'modbus_tcp' || t === 'mitsubishi_mc' || omron || t === 'siemens_mpi');
+    ['mpi_tipo', 'tsap_remoto', 'tsap_local'].forEach(function (c) {
+      document.querySelector('[data-campo=' + c + ']').hidden = t !== 'siemens_mpi';
+    });
+    document.querySelector('[data-campo=mpi_endereco]').hidden = !(t === 'siemens_mpi' || t === 'siemens_pcadapter');
+    document.querySelector('[data-campo=ponto_acesso]').hidden = t !== 'siemens_pcadapter';
+    ['unidade', 'inverter_palavras'].forEach(function (c) {
+      document.querySelector('[data-campo=' + c + ']').hidden = t !== 'modbus_tcp';
+    });
+    document.querySelector('[data-campo=xy_octal]').hidden = t !== 'mitsubishi_mc';
+    // troca a porta pelo padrao do protocolo se ainda estiver num valor padrao
+    var porta = document.getElementById('id_porta');
+    if (PORTAS[t] && ['', '102', '502', '5007', '9600'].indexOf(porta.value) >= 0) porta.value = PORTAS[t];
+    document.querySelector('[data-campo=ip]').hidden = t === 'simulador' || t === 'opcua' || t === 'siemens_pcadapter';
+    ['url', 'seguranca', 'usuario', 'senha'].forEach(function (c) {
+      document.querySelector('[data-campo=' + c + ']').hidden = t !== 'opcua';
+    });
+  }
+  tipo.addEventListener('change', ajustar);
+  ajustar();
+})();
+</script>
+{% endif %}
+{% if navegador_opcua %}
+{{ navegador_opcua|json_script:"navegador-opcua" }}
+<script>
+(function () {
+  var cfg = JSON.parse(document.getElementById('navegador-opcua').textContent);
+  var conexao = document.getElementById('id_conexao');
+  var endereco = document.getElementById('id_endereco');
+  var nome = document.getElementById('id_nome');
+  var tipo = document.getElementById('id_tipo');
+  var campo = document.querySelector('[data-campo=endereco]');
+  var botao = document.createElement('button');
+  botao.type = 'button'; botao.className = 'btn mini'; botao.style.marginTop = '8px';
+  botao.textContent = 'Procurar no servidor OPC UA';
+  var painel = document.createElement('div');
+  painel.className = 'navegador'; painel.hidden = true;
+  campo.insertBefore(botao, campo.querySelector('.ajuda'));
+  campo.insertBefore(painel, campo.querySelector('.ajuda'));
+
+  function ehOpcua() { return cfg.conexoes.indexOf(parseInt(conexao.value, 10)) >= 0; }
+  function ajustar() { botao.hidden = !ehOpcua(); if (!ehOpcua()) painel.hidden = true; }
+
+  function mensagem(alvo, texto, erro) {
+    alvo.innerHTML = '';
+    var m = document.createElement('div'); m.className = 'msg' + (erro ? ' erro' : ''); m.textContent = texto;
+    alvo.appendChild(m);
+  }
+  function tipoSugerido(v) {
+    if (typeof v === 'boolean') return 'BOOL';
+    if (typeof v === 'number') return Number.isInteger(v) ? (Math.abs(v) > 32767 ? 'DINT' : 'INT') : 'REAL';
+    return null;
+  }
+  function carregar(alvo, no) {
+    mensagem(alvo, 'Carregando...');
+    var url = cfg.url.replace('/0/', '/' + conexao.value + '/') + (no ? '?no=' + encodeURIComponent(no) : '');
+    fetch(url).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) { mensagem(alvo, r.erro, true); return; }
+      if (!r.itens.length) { mensagem(alvo, '(vazio)'); return; }
+      var ul = document.createElement('ul');
+      r.itens.forEach(function (item) {
+        var li = document.createElement('li');
+        li.className = item.variavel ? 'variavel' : 'objeto';
+        var linha = document.createElement('span');
+        var seta = document.createElement('i'); seta.textContent = item.variavel ? '•' : '▸';
+        var rotulo = document.createElement('b'); rotulo.textContent = item.nome;
+        var info = document.createElement('small');
+        info.textContent = item.variavel ? item.no + (item.valor !== undefined ? '  =  ' + item.valor : '') : '';
+        linha.appendChild(seta); linha.appendChild(rotulo); linha.appendChild(info);
+        li.appendChild(linha);
+        var filhos = null;
+        linha.addEventListener('click', function () {
+          if (item.variavel) {
+            endereco.value = item.no;
+            if (!nome.value) nome.value = item.nome.replace(/[^A-Za-z0-9_]/g, '_').replace(/^([^A-Za-z_])/, '_$1');
+            var sugerido = tipoSugerido(item.valor);
+            if (sugerido) tipo.value = sugerido;
+            painel.hidden = true;
+            return;
+          }
+          if (filhos) { filhos.hidden = !filhos.hidden; seta.textContent = filhos.hidden ? '▸' : '▾'; return; }
+          filhos = document.createElement('div'); li.appendChild(filhos); seta.textContent = '▾';
+          carregar(filhos, item.no);
+        });
+        ul.appendChild(li);
+      });
+      alvo.innerHTML = ''; alvo.appendChild(ul);
+    }).catch(function () { mensagem(alvo, 'Erro ao consultar o editor.', true); });
+  }
+  botao.addEventListener('click', function () {
+    painel.hidden = !painel.hidden;
+    if (!painel.hidden) carregar(painel, null);
+  });
+  conexao.addEventListener('change', ajustar);
+  ajustar();
+})();
+</script>
+{% endif %}
+<script>
+(function () {  /* campos de historico so aparecem com a opcao marcada */
+  var marca = document.getElementById('id_historico');
+  if (!marca) return;
+  var campos = ['banda_morta', 'historico_periodo_s', 'esquema', 'tabela']
+    .map(function (c) { return document.querySelector('[data-campo=' + c + ']'); }).filter(Boolean);
+  function ajustar() { campos.forEach(function (c) { c.hidden = !marca.checked; }); }
+  marca.addEventListener('change', ajustar);
+  ajustar();
+})();
+</script>
+{% endblock %}

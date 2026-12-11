@@ -1,0 +1,33 @@
+{% load static estaticos %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Editor de Supervisórios{% endblock %}</title>
+<link rel="stylesheet" href="{% estatico 'editor/editor.css' %}">
+</head>
+<body>
+{% include "editor/icones.html" %}
+<header class="topo">
+  <a class="marca" href="{% url 'projetos' %}"><svg class="ic"><use href="#i-marca"/></svg><span>Supervisório Web</span><small>Editor</small></a>
+  <span class="trilha">{% block trilha %}{% endblock %}</span>
+  <span class="espaco"></span>
+  {% block topo_acoes %}{% endblock %}
+  {% block botao_ajuda %}<a class="btn fantasma ajuda-topo" href="{% url 'ajuda' %}" target="_blank" rel="noopener" title="Ajuda: comandos, itens, classes e exemplos (F1)"><svg class="ic"><use href="#i-ajuda"/></svg>Ajuda</a>{% endblock %}
+</header>
+<main class="conteudo {% block classe_conteudo %}{% endblock %}">
+  {% block mensagens %}{% if messages %}<ul class="mensagens">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}{% endblock %}
+  {% block conteudo %}{% endblock %}
+</main>
+<script>
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'F1') { ev.preventDefault(); var a = document.querySelector('.ajuda-topo'); if (a) window.open(a.href, '_blank'); }
+});
+document.addEventListener('submit', function (ev) {
+  var msg = ev.target.getAttribute('data-confirmar');
+  if (msg && !confirm(msg)) ev.preventDefault();
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

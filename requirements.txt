@@ -1,0 +1,5 @@
+Django>=5.0
+pycomm3>=1.2
+python-snap7>=2.0
+asyncua>=1.1
+pg8000>=1.30  # opcional: so para projetos com banco de dados PostgreSQL

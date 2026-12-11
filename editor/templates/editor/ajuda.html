@@ -1,0 +1,510 @@
+{% extends "editor/base.html" %}
+{% load estaticos %}
+{% block titulo %}Ajuda · Editor de Supervisórios{% endblock %}
+{% block trilha %}<i class="sep"></i>Ajuda{% endblock %}
+{% block botao_ajuda %}{% endblock %}
+{% block classe_conteudo %}com-menu{% endblock %}
+{% block conteudo %}
+<div class="ajuda-layout">
+<aside class="ajuda-indice">
+  <label class="ajuda-busca">
+    <svg class="ic"><use href="#i-buscar"/></svg>
+    <input type="search" id="busca" placeholder="Pesquisar (ex.: ShowPopup, piscar, MPI)" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </label>
+  <div class="ajuda-contagem" id="contagem" hidden></div>
+  <nav id="indice"></nav>
+</aside>
+
+<div class="ajuda-conteudo" id="conteudo">
+
+<header class="ajuda-cabeca">
+  <h1>Ajuda do editor</h1>
+  <p>Dicionário de tudo o que dá para usar no editor: itens das telas, classes de objetos, janelas, comandos dos
+    scripts, endereços de tag e banco de dados, com exemplos prontos para copiar. Use a busca à esquerda ou
+    aperte <kbd>F1</kbd> em qualquer tela do editor para abrir esta página.</p>
+</header>
+
+<!-- ============================================================ COMEÇANDO -->
+<section class="secao-ajuda" id="comecando">
+  <h2>Começando</h2>
+  <article class="verbete" id="fluxo">
+    <h3>Passo a passo de um projeto</h3>
+    <ol class="passos-ajuda">
+      <li><b>Conexões</b>: cadastre cada CLP (tipo, IP, rack/slot ou porta). Use <b>Testar</b> para conferir a comunicação.</li>
+      <li><b>Tags</b>: cada valor lido do CLP vira uma tag com nome, conexão, endereço e tipo de dado.</li>
+      <li><b>Classes</b> (opcional): desenhe objetos reutilizáveis como válvulas e motores.</li>
+      <li><b>Telas</b>: monte as telas arrastando itens da paleta e ligando cada item a uma tag.</li>
+      <li><b>Executar</b>: teste o supervisório dentro do editor, com comunicação real.</li>
+      <li><b>Usuários</b> (opcional): crie logins com níveis de acesso e proteja telas e comandos.</li>
+      <li><b>Gerar e salvar</b>: gere o ZIP do supervisório (só execução) e salve o arquivo base (editável).</li>
+    </ol>
+  </article>
+  <article class="verbete" id="zip-base" data-chaves="exportar gerar zip svbase arquivo base iniciar.bat">
+    <h3>ZIP do supervisório × arquivo base</h3>
+    <p>O <b>ZIP</b> contém o servidor, as telas e os drivers; roda offline em qualquer computador com Python
+      (<code>iniciar.bat</code>) e <b>não</b> pode ser reaberto para edição. O <b>arquivo base</b> (<code>.svbase</code>)
+      guarda o projeto editável completo: abra-o em <i>Projetos → Abrir arquivo base</i>.</p>
+  </article>
+</section>
+
+<!-- ============================================================ CONEXÕES -->
+<section class="secao-ajuda" id="conexoes">
+  <h2>Conexões e endereços de tag</h2>
+  <article class="verbete" id="end-logix" data-chaves="rockwell allen bradley controllogix compactlogix micro800 pycomm3">
+    <h3>Rockwell ControlLogix / CompactLogix / Micro800</h3>
+    <p>Endereço = nome da tag no CLP. Informe IP e slot da CPU.</p>
+    <pre class="exemplo">Motor1.Ligado
+Program:Main.Nivel
+Vetor[3]</pre>
+  </article>
+  <article class="verbete" id="end-slc" data-chaves="rockwell slc 500 micrologix">
+    <h3>Rockwell SLC 500 / MicroLogix</h3>
+    <pre class="exemplo">N7:0      (inteiro)
+B3:0/1    (bit)
+F8:2      (real)</pre>
+  </article>
+  <article class="verbete" id="end-s7" data-chaves="siemens s7 300 400 1200 1500 db snap7 put get">
+    <h3>Siemens S7 (Ethernet)</h3>
+    <p>Informe IP, rack e slot (S7-300: 0/2; S7-1200/1500: 0/1). No S7-1200/1500 habilite PUT/GET e use DB não otimizado.
+      O tamanho lido vem do tipo de dado da tag.</p>
+    <pre class="exemplo">DB1.DBX0.0   (bit)
+DB1.DBW2     (palavra)
+DB1.DBD4     (dupla / REAL)
+M0.0   MW10   I0.1   Q0.0</pre>
+  </article>
+  <article class="verbete" id="end-mpi" data-chaves="siemens mpi netlink adaptador gateway tsap s7 300 400">
+    <h3>Siemens S7-300/400 via adaptador MPI-Ethernet</h3>
+    <p>Para adaptadores com RFC1006 (NETLink, ACCON-NetLink, IBH Link, S7-LAN...). Informe o IP do adaptador, porta 102 e o
+      <b>endereço MPI da CPU</b> (normalmente 2). O TSAP é calculado sozinho (PG, MPI 2 = 01.02); se o manual pedir outro,
+      preencha o TSAP remoto. Endereços iguais ao S7 Ethernet.</p>
+  </article>
+  <article class="verbete" id="end-pcadapter" data-chaves="siemens pc adapter usb rs232 mpi s7online step 7 set pg/pc">
+    <h3>Siemens S7-300/400 via cabo PC Adapter (USB / RS232)</h3>
+    <p>Usa o driver Siemens S7ONLINE (vem com STEP 7 / TIA Portal). Em <i>Set PG/PC Interface</i> aponte S7ONLINE para
+      <b>PC Adapter(MPI)</b> e ajuste a velocidade (187,5 kbit/s). No editor informe o ponto de acesso e o endereço MPI da CPU.
+      Feche o STEP 7 (ou deixe-o offline) enquanto o supervisório usa o cabo.</p>
+  </article>
+  <article class="verbete" id="end-modbus" data-chaves="codesys modbus tcp holding register coil">
+    <h3>CODESYS / Modbus TCP</h3>
+    <p>Deslocamentos começam em 0. DINT/REAL ocupam 2 registradores; se o valor vier absurdo, marque <i>inverter palavras</i>.</p>
+    <pre class="exemplo">HR100      holding register   (= %MW100 = 40101)
+IR5        input register
+C0         coil
+DI3        entrada discreta
+HR100.3    bit 3 do registrador</pre>
+  </article>
+  <article class="verbete" id="end-mitsubishi" data-chaves="mitsubishi melsec mc slmp q l iq-r iq-f fx5">
+    <h3>Mitsubishi MELSEC (MC 3E / SLMP)</h3>
+    <p>No CLP abra uma conexão TCP "MC protocol" em código <b>binário</b> (porta sugerida 5007). X, Y, B, W são hexadecimais;
+      no iQ-F marque <i>X/Y em octal</i>.</p>
+    <pre class="exemplo">D100   D100.5   W1A   R0   SD10   TN0   CN3
+M10   X1F   Y20   B0   SM400</pre>
+  </article>
+  <article class="verbete" id="end-omron" data-chaves="omron fins cs cj cp nj nx 9600">
+    <h3>Omron FINS (TCP / UDP)</h3>
+    <p>Porta 9600. No NJ/NX as variáveis precisam estar mapeadas em memória CJ (ex.: <code>AT %D100</code>).</p>
+    <pre class="exemplo">D100   D100.05   CIO0.01   W10   H5.03   A100
+E0_100   (banco EM 0)     T5 / C5 (valor atual)</pre>
+  </article>
+  <article class="verbete" id="end-opcua" data-chaves="opc ua kepware nodeid ns= certificado">
+    <h3>OPC UA (cliente)</h3>
+    <p>Servidor <code>opc.tcp://IP:porta</code>; por tag, o NodeId. Na tela da tag, <b>Procurar no servidor OPC UA</b>
+      navega e preenche nome, NodeId e tipo.</p>
+    <pre class="exemplo">ns=2;s=Canal1.Dispositivo1.Tag1
+ns=3;i=1001</pre>
+  </article>
+  <article class="verbete" id="end-simulador" data-chaves="simulador seno rampa aleatorio pulso memoria teste">
+    <h3>Simulador (sem CLP)</h3>
+    <p>Para testar telas sem equipamento. Endereço vazio = memória (aceita escrita).</p>
+    <pre class="exemplo">              (vazio: memória)
+seno:0:100:20       senoide de 0 a 100, período 20 s
+rampa:0:100:30      rampa de 0 a 100 em 30 s
+aleatorio:10:20     valor aleatório
+pulso:2             liga/desliga a cada 2 s</pre>
+  </article>
+</section>
+
+<!-- ============================================================ TAGS -->
+<section class="secao-ajuda" id="tags">
+  <h2>Tags</h2>
+  <article class="verbete" id="tipos-dado" data-chaves="bool int uint word dint real tipo de dado">
+    <h3>Tipos de dado</h3>
+    <table class="tabela-ajuda">
+      <tr><td><code>BOOL</code></td><td>bit (verdadeiro/falso)</td></tr>
+      <tr><td><code>INT</code></td><td>inteiro 16 bits com sinal</td></tr>
+      <tr><td><code>UINT</code></td><td>16 bits sem sinal (WORD)</td></tr>
+      <tr><td><code>DINT</code></td><td>inteiro 32 bits</td></tr>
+      <tr><td><code>REAL</code></td><td>ponto flutuante 32 bits</td></tr>
+    </table>
+  </article>
+  <article class="verbete" id="tag-historico" data-chaves="historico banda morta periodo gravar banco">
+    <h3>Gravar histórico</h3>
+    <p>Na tag, marque <b>gravar histórico no banco de dados</b> (precisa de um banco ativo). <b>Banda morta</b>: só grava
+      quando o valor muda mais que isso. <b>Período</b>: grava também a cada N segundos mesmo sem mudança.
+      Mudança de qualidade (comunicação) sempre é gravada.</p>
+  </article>
+  <article class="verbete" id="tag-renomear" data-chaves="renomear nome tag referencia">
+    <h3>Renomear uma tag</h3>
+    <p>Ao renomear, todos os itens e objetos das telas que usam a tag são atualizados sozinhos. Scripts <b>não</b> são
+      alterados: procure o nome antigo neles.</p>
+  </article>
+</section>
+
+<!-- ============================================================ TELAS -->
+<section class="secao-ajuda" id="telas">
+  <h2>Telas e editor</h2>
+  <article class="verbete" id="editor-telas" data-chaves="paleta arrastar grade zoom desfazer salvar atalhos">
+    <h3>Editor de telas</h3>
+    <p>Clique ou arraste um item da paleta para a tela. Selecione para editar no painel da direita; arraste para mover e
+      use a alça do canto para mudar o tamanho. Com nada selecionado, o painel mostra a lista de itens da tela.</p>
+    <table class="tabela-ajuda atalhos-ajuda">
+      <tr><td><kbd>Del</kbd></td><td>exclui o item</td><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>duplica</td></tr>
+      <tr><td><kbd>Setas</kbd></td><td>movem 1 px</td><td><kbd>Shift</kbd>+<kbd>Setas</kbd></td><td>movem 10 px</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>desfaz</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>salva</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>tira a seleção</td><td><kbd>F1</kbd></td><td>abre esta ajuda</td></tr>
+    </table>
+  </article>
+  <article class="verbete" id="prop-tela" data-chaves="propriedades da tela tamanho fundo imagem inicial ordem">
+    <h3>Propriedades da tela</h3>
+    <p>Nome, tamanho (largura × altura), cor e imagem de fundo, ordem no menu, <b>nível de acesso</b> e se a tela é <b>janela de uma classe</b>
+      (popup). A tela inicial do projeto é escolhida em <i>Configurações</i>. No supervisório a tela é escalada para caber na janela do navegador.</p>
+  </article>
+  <article class="verbete" id="exportar-tela" data-chaves="svtela exportar importar tela outro projeto">
+    <h3>Exportar e importar telas (.svtela)</h3>
+    <p>Leva uma tela para outro projeto com as imagens, as classes que ela usa e as janelas dessas classes. As tags precisam
+      existir no destino com o mesmo nome (a importação avisa quais faltam). Exemplos prontos na pasta <code>exemplos/</code>.</p>
+  </article>
+  <article class="verbete" id="imagens" data-chaves="imagem png svg jpg importar fundo">
+    <h3>Imagens</h3>
+    <p>Importe PNG, JPG, GIF, WEBP, BMP ou SVG (até 10 MB) na seção Imagens. Use no item Imagem, como imagem de fundo de
+      tela ou como peça de uma classe. Importar um arquivo com o mesmo nome substitui a imagem.</p>
+  </article>
+</section>
+
+<!-- ============================================================ ITENS -->
+<section class="secao-ajuda" id="itens">
+  <h2>Itens das telas</h2>
+  <p class="intro-secao">Cada item tem as propriedades abaixo no painel da direita. O nome entre parênteses é o usado nos
+    scripts (ex.: <code>Screen.Item("Valor1").cor = "#ff0000"</code>).</p>
+  <div id="v-itens"></div>
+</section>
+
+<!-- ============================================================ CLASSES -->
+<section class="secao-ajuda" id="classes">
+  <h2>Classes de objetos</h2>
+  <article class="verbete" id="classe-o-que" data-chaves="classe objeto template xcontrol reutilizavel">
+    <h3>O que é uma classe</h3>
+    <p>Um objeto desenhado uma vez e usado em várias telas (válvula, motor, bomba), com <b>propriedades próprias</b> e
+      <b>animações por peça</b>. Mudou a classe, mudam todos os objetos dela. Cada objeto colocado na tela liga cada
+      propriedade a uma tag do CLP ou a um valor fixo.</p>
+  </article>
+  <article class="verbete" id="classe-como" data-chaves="criar classe nova passo a passo">
+    <h3>Como criar uma classe</h3>
+    <ol class="passos-ajuda">
+      <li>No projeto, <b>Classes de objetos → Nova classe</b>: nome (ex.: <code>Valvula</code>) e tamanho.</li>
+      <li>No editor da classe, desenhe com as peças: Forma, Retângulo, Lâmpada, Texto, Valor, Barra e Imagem.</li>
+      <li>Clique fora das peças e crie as <b>propriedades</b> (ex.: <code>ligado</code>, <code>falha</code>,
+        <code>manutencao</code> do tipo ligado/desligado; <code>abertura</code> do tipo número).</li>
+      <li>Selecione uma peça e, em <b>Animações</b>, adicione as regras (veja abaixo).</li>
+      <li>Em <b>Simular</b>, mude os valores para conferir as animações. Salve.</li>
+      <li>Na tela, a classe aparece na paleta em <b>Classes do projeto</b>. Coloque o objeto e ligue cada propriedade a uma tag.</li>
+    </ol>
+  </article>
+  <article class="verbete" id="classe-propriedades" data-chaves="propriedade bool numero texto padrao valor fixo">
+    <h3>Propriedades da classe</h3>
+    <table class="tabela-ajuda">
+      <tr><td><b>Ligado/desligado</b></td><td>verdadeiro ou falso (uma tag BOOL, ou número ≠ 0)</td></tr>
+      <tr><td><b>Número</b></td><td>valor numérico (corrente, abertura, velocidade...)</td></tr>
+      <tr><td><b>Texto</b></td><td>texto livre (ex.: nome do equipamento)</td></tr>
+    </table>
+    <p>O <b>valor padrão</b> é usado quando o objeto não liga a propriedade a nenhuma tag. Nomes reservados:
+      <code>Name</code>, <code>Value</code>, <code>X</code>, <code>Y</code>, <code>Visible</code>...</p>
+  </article>
+  <article class="verbete" id="classe-animacoes" data-chaves="animacao regra quando condicao efeito peca">
+    <h3>Animações (regras por peça)</h3>
+    <p>Cada regra diz: <b>Quando</b> &lt;propriedade&gt; &lt;condição&gt; <b>→</b> &lt;o que muda nesta peça&gt; <b>=</b> &lt;valor&gt;.
+      A regra só mexe na peça selecionada, então cada propriedade pode animar só um pedaço do objeto.
+      As regras valem de cima para baixo: se duas mudarem a mesma coisa, vale a de baixo.</p>
+    <pre class="exemplo">Peça Corpo:   Quando ligado     estiver ligada       → Cor de fundo = #2f9e68
+Peça Corpo:   Quando manutencao estiver ligada       → Cor da borda = #e9a23b
+Peça SeloM:   Quando manutencao estiver desligada    → Visível      = Não
+Peça SeloM:   Quando manutencao estiver ligada       → Piscar       = Sim
+Peça Rotor:   Quando ligado     estiver ligada       → Girar sem parar = Sim
+Peça Alarme:  Quando nivel      > 90                 → Piscar       = Sim</pre>
+    <div class="duas-ajuda">
+      <div><h4>Condições</h4><table class="tabela-ajuda" id="v-operadores"></table></div>
+      <div><h4>Efeitos (além das propriedades da peça)</h4><table class="tabela-ajuda" id="v-efeitos"></table></div>
+    </div>
+  </article>
+  <article class="verbete" id="classe-textos" data-chaves="{} chaves mostrar valor texto propriedade casas decimais">
+    <h3>Mostrar o valor de uma propriedade num texto</h3>
+    <p>Escreva o nome da propriedade entre chaves em qualquer texto de peça. Depois de <code>:</code>, as casas decimais.</p>
+    <pre class="exemplo">{abertura:0} %       →  75 %
+{corrente:1} A       →  12,4 A
+{tag_nome}           →  texto da propriedade</pre>
+    <p>As peças <b>Valor</b>, <b>Barra</b> e <b>Lâmpada</b> têm o campo <b>Propriedade</b>, que as liga direto a uma propriedade da classe.</p>
+  </article>
+  <article class="verbete" id="classe-objeto" data-chaves="instancia objeto tela ligar tag valor fixo">
+    <h3>Usar a classe nas telas</h3>
+    <p>Selecione o objeto na tela: em <b>Propriedades de &lt;Classe&gt;</b>, cada propriedade tem uma tag ou
+      <i>(valor fixo)</i> + o valor. O objeto pode ser redimensionado (o desenho acompanha) e ter scripts de clique como
+      qualquer item. Tag sem comunicação deixa o objeto com contorno tracejado (ou ative a condição <i>estiver sem comunicação</i>).</p>
+    <pre class="exemplo"># script do objeto ou de outro item
+Me.manutencao = not Me.manutencao          # valor fixo: muda na tela
+Screen.Item("XV101").ligado = True         # ligada a tag: escreve na tag
+if Screen.Item("M101").falha:
+    MsgBox("Motor em falha")</pre>
+  </article>
+  <article class="verbete" id="classe-exemplos" data-chaves="exemplo valvula motor svtela">
+    <h3>Exemplos prontos</h3>
+    <p>Importe em <b>Telas → Importar tela</b>: <code>exemplos/Tela_Valvulas.svtela</code> (classe Valvula) e
+      <code>exemplos/Tela_Motores.svtela</code> (classe Motor com janela de comandos).</p>
+  </article>
+</section>
+
+<!-- ============================================================ JANELAS -->
+<section class="secao-ajuda" id="janelas">
+  <h2>Janelas (popup)</h2>
+  <article class="verbete" id="janela-classe" data-chaves="popup janela comandos faceplate clicar objeto @">
+    <h3>Janela de comandos ao clicar num objeto</h3>
+    <ol class="passos-ajuda">
+      <li>Crie uma tela pequena (ex.: 360 × 390). Em <b>Propriedades da tela</b>, escolha
+        <b>Janela de objeto da classe</b> = <code>Motor</code>. Essa tela não vira aba no supervisório.</li>
+      <li>Nos itens dessa tela, o campo Tag oferece <b>Propriedades do objeto</b>: <code>@ligado</code>, <code>@falha</code>...</li>
+      <li>Na classe, em <b>Nome e tamanho</b>, escolha <b>Janela ao clicar</b> = essa tela.</li>
+    </ol>
+    <p>Um botão com tag <code>@ligado</code> age no motor que foi clicado: se a propriedade dele estiver ligada a uma tag,
+      escreve na tag; se for valor fixo, muda o valor dele na tela. A janela fecha com o ✕, <kbd>Esc</kbd> ou clicando fora.</p>
+    <pre class="exemplo">Botão "Ligar"            Tag @ligado       Ação: Ligar (escreve 1)
+Botão "Desligar"         Tag @ligado       Ação: Desligar (escreve 0)
+Botão "Manutenção"       Tag @manutencao   Ação: Alternar
+Lâmpada                  Tag @falha
+Navegação "Fechar"       Ação: Fechar esta janela</pre>
+  </article>
+  <article class="verbete" id="janela-navegacao" data-chaves="navegacao abrir como janela fechar popup botao">
+    <h3>Abrir e fechar janelas sem script</h3>
+    <p>No item <b>Navegação</b>, a <b>Ação</b> pode ser <i>Trocar de tela</i>, <i>Abrir como janela (popup)</i> ou
+      <i>Fechar esta janela</i>.</p>
+  </article>
+</section>
+
+<!-- ============================================================ SCRIPTS -->
+<section class="secao-ajuda" id="scripts">
+  <h2>Scripts (Python)</h2>
+  <article class="verbete" id="scripts-onde" data-chaves="onde escrever script evento python e3">
+    <h3>Onde escrever scripts</h3>
+    <p>Os scripts são Python e rodam no servidor do supervisório, no estilo do Elipse E3.</p>
+    <table class="tabela-ajuda">
+      <tr><td><b>Item</b></td><td>editor de telas → selecione o item → <i>Script do item</i></td></tr>
+      <tr><td><b>Tela</b></td><td>editor de telas → clique fora dos itens → <i>Script da tela</i></td></tr>
+      <tr><td><b>Tag</b></td><td>editar a tag → Script OnRead / OnValueChanged</td></tr>
+      <tr><td><b>Projeto</b></td><td>menu do projeto → <i>Scripts do projeto</i> (Global, OnStartRunning, OnStopRunning)</td></tr>
+    </table>
+    <p>No editor de script, <b>AppBrowser</b> (<kbd>Ctrl</kbd>+<kbd>Espaço</kbd>) lista os itens da tela, tags e funções e cola a expressão.
+      Um script que passe de 5 s é interrompido. Alterações de propriedades feitas por script valem até a tela ser reaberta.</p>
+  </article>
+  <article class="verbete" id="eventos" data-chaves="click dblclick mousedown mouseup validate onshow onpreshow onhide onread onvaluechanged global onstartrunning">
+    <h3>Eventos</h3>
+    <table class="tabela-ajuda">
+      {% for grupo, lista in eventos %}<tr><td><b>{{ grupo }}</b></td><td>{% for e in lista %}<code>{{ e }}</code> {% endfor %}</td></tr>{% endfor %}
+    </table>
+    <h4>Parâmetros disponíveis no script</h4>
+    <table class="tabela-ajuda">
+      {% for evento, nomes in parametros.items %}<tr><td><code>{{ evento }}</code></td><td>{% for n in nomes %}<code>{{ n }}</code> {% endfor %}</td></tr>{% endfor %}
+    </table>
+    <pre class="exemplo"># Validate (item Entrada): impede valores fora da faixa
+if NewValue > 80:
+    MsgBox("Máximo 80")
+    Cancel = True</pre>
+  </article>
+  <article class="verbete" id="objetos-script" data-chaves="me screen application tags objetos">
+    <h3>Objetos disponíveis</h3>
+    <table class="tabela-ajuda">
+      <tr><td><code>Me</code></td><td>o dono do script: o item, a tela ou a tag</td></tr>
+      <tr><td><code>Screen</code></td><td>a tela do evento: <code>Screen.Item("Nome")</code>, <code>.Name</code>, <code>.Count</code></td></tr>
+      <tr><td><code>Application</code></td><td>funções gerais (abaixo)</td></tr>
+      <tr><td><code>Tags["Nome"]</code></td><td>lê / escreve tags</td></tr>
+    </table>
+  </article>
+  <h3 class="subtitulo-secao">Application</h3>
+  <div id="v-aplicacao"></div>
+  <h3 class="subtitulo-secao">Funções globais</h3>
+  <div id="v-globais"></div>
+  <h3 class="subtitulo-secao">Objeto tag (<code>Application.GetObject("Tag")</code>)</h3>
+  <div id="v-tag"></div>
+  <h3 class="subtitulo-secao">Objeto tela (<code>Screen</code>)</h3>
+  <div id="v-tela"></div>
+  <h3 class="subtitulo-secao">Comuns a todos os itens (<code>Me</code>, <code>Screen.Item("...")</code>)</h3>
+  <div id="v-item"></div>
+  <h3 class="subtitulo-secao">Receitas</h3>
+  <article class="verbete" id="receita-alarme" data-chaves="receita alarme cor piscar onvaluechanged">
+    <h3>Mudar cor de um texto quando a tag passa de um limite</h3>
+    <pre class="exemplo"># Script OnValueChanged da tag "Nivel"
+if Value > 90 and OldValue <= 90:
+    Application.Trace("Nível alto:", Value)</pre>
+    <pre class="exemplo"># Script Click de um botão
+nivel = Tags["Nivel"]
+Screen.Item("TxtNivel").BackgroundColor = RGB(229, 83, 75) if nivel > 90 else RGB(47, 158, 104)</pre>
+  </article>
+  <article class="verbete" id="receita-confirmar" data-chaves="receita contador incrementar setpoint">
+    <h3>Incrementar um setpoint</h3>
+    <pre class="exemplo">Tags["SP"] = min(Tags["SP"] + 5, 100)</pre>
+  </article>
+  <article class="verbete" id="receita-tela-detalhe" data-chaves="receita abrir tela argumento arg detalhe">
+    <h3>Abrir uma tela de detalhe passando um argumento</h3>
+    <pre class="exemplo"># Click do item
+Application.OpenScreen("Detalhe", "Bomba 1")
+
+# OnPreShow da tela Detalhe
+Screen.Item("Titulo").Caption = "Detalhe de " + str(Arg)</pre>
+  </article>
+  <article class="verbete" id="receita-banco" data-chaves="receita banco consulta media historico sql">
+    <h3>Consultar o banco de dados</h3>
+    <pre class="exemplo">db = Application.GetDatabase("Banco1")
+linhas = db.Query("SELECT data_hora, valor FROM historico WHERE tag = %s ORDER BY data_hora DESC LIMIT 10", "Nivel")
+for l in linhas:
+    print(l["data_hora"], l["valor"])
+db.Execute("INSERT INTO eventos (texto) VALUES (%s)", "Bomba ligada")</pre>
+  </article>
+</section>
+
+<!-- ============================================================ BANCO -->
+<!-- ============================================================ USUÁRIOS -->
+<section class="secao-ajuda" id="usuarios">
+  <h2>Usuários e níveis de acesso</h2>
+  <article class="verbete" id="usuarios-como" data-chaves="usuario senha login nivel acesso operador supervisor administrador permissao seguranca">
+    <h3>Como funciona</h3>
+    <p>Os usuários são do <b>supervisório</b> (quem opera no navegador), não do editor. Cada usuário tem um
+      <b>nível de 1 a 9</b>. Telas, botões, entradas, navegação, objetos e tags podem exigir um <b>nível mínimo</b>.
+      Quem não tem o nível vê o comando com um cadeado e, ao clicar, aparece a janela de login.</p>
+    <table class="tabela-ajuda">
+      <tr><th>Nível</th><th>Sugestão de uso</th></tr>
+      <tr><td><b>0</b></td><td>Livre: qualquer pessoa, sem login (padrão de tudo)</td></tr>
+      <tr><td><b>1</b></td><td>Operador: liga e desliga equipamentos</td></tr>
+      <tr><td><b>5</b></td><td>Supervisor: altera setpoints e reconhece falhas</td></tr>
+      <tr><td><b>8</b></td><td>Manutenção: põe equipamentos em manutenção, testa saídas</td></tr>
+      <tr><td><b>9</b></td><td>Administrador: tudo</td></tr>
+    </table>
+    <p>Um usuário opera tudo que exige nível <b>igual ou menor</b> que o dele. Os nomes acima são só sugestão: o que
+      vale é o número.</p>
+  </article>
+  <article class="verbete" id="usuarios-passos" data-chaves="criar usuario configurar nivel passo a passo">
+    <h3>Passo a passo</h3>
+    <ol class="passos-ajuda">
+      <li>No projeto, abra <b>Usuários → Novo usuário</b>: nome de login, nome completo, nível e senha (mínimo 4 caracteres).</li>
+      <li>No editor de telas, selecione um botão, entrada, navegação ou objeto e, em <b>Acesso</b>, escolha o <b>Nível mínimo</b>.</li>
+      <li>Para proteger uma tela inteira, em <b>Propriedades da tela</b> escolha o <b>Nível de acesso</b>.</li>
+      <li>Opcional: na tag, <b>Nível mínimo para escrever</b> vale para qualquer comando que escreva nela.</li>
+      <li>Opcional: em Usuários, marque <b>Exigir login para abrir o supervisório</b> e o tempo para sair sozinho.</li>
+      <li>Gere o ZIP de novo: os usuários vão junto (só o código da senha, nunca a senha em texto).</li>
+    </ol>
+  </article>
+  <article class="verbete" id="usuarios-regras" data-chaves="regra servidor seguranca bloqueio escrita tag cadeado">
+    <h3>O que o servidor confere</h3>
+    <p>O bloqueio não é só visual: o servidor do supervisório recusa a escrita e os scripts de quem não tem o nível.</p>
+    <table class="tabela-ajuda">
+      <tr><td><b>Escrever numa tag</b></td><td>a tag precisa ser escrita por algum botão ou entrada das telas; vale o menor nível
+        entre esses comandos (nível do item, da tela e do objeto, no caso das janelas), e nunca menos que o nível da tag.
+        Uma tag que nenhum comando escreve não pode ser escrita pelo navegador.</td></tr>
+      <tr><td><b>Scripts de clique</b></td><td>exigem o nível do item e da tela.</td></tr>
+      <tr><td><b>Exigir login</b></td><td>sem login o navegador não recebe nem as telas nem os valores.</td></tr>
+      <tr><td><b>Senha errada</b></td><td>após 5 erros seguidos, o usuário fica bloqueado por 60 s.</td></tr>
+      <tr><td><b>Registro</b></td><td>entradas, saídas e escritas aparecem na janela do servidor com o nome do usuário.</td></tr>
+    </table>
+    <p>Com o projeto <b>sem usuários</b>, nada disso vale: todo mundo opera tudo, como antes.</p>
+  </article>
+  <article class="verbete" id="usuarios-scripts" data-chaves="script user userlevel hasaccess login logout">
+    <h3>Usuários nos scripts</h3>
+    <pre class="exemplo"># Click de um botão: só supervisor muda o setpoint
+if Application.HasAccess(5):
+    Tags["SP"] = 80
+    Application.Trace("SP alterado por", Application.User)
+else:
+    MsgBox("Peça a um supervisor.")
+    Application.Login()</pre>
+    <pre class="exemplo"># OnShow de uma tela: mostra quem está operando
+Screen.Item("TxtUsuario").Caption = Application.User or "ninguém entrou"</pre>
+  </article>
+  <article class="verbete" id="usuarios-senha" data-chaves="esqueci senha trocar senha perdi">
+    <h3>Esqueci a senha</h3>
+    <p>As senhas não podem ser lidas de volta. No editor, em <b>Usuários → Editar / trocar senha</b>, defina uma nova e gere
+      o ZIP de novo. Senha em branco ao editar mantém a atual.</p>
+  </article>
+</section>
+
+<!-- ============================================================ PROBLEMAS -->
+<section class="secao-ajuda" id="problemas">
+  <h2>Solução de problemas</h2>
+  <article class="verbete" id="p-conexao" data-chaves="conexao vermelha falha comunicacao timeout recusada ping">
+    <h3>A conexão aparece em vermelho</h3>
+    <p>Passe o mouse sobre ela no supervisório para ver o erro. Confira IP e porta, se o PC está na mesma rede do CLP
+      (faça um <code>ping</code>) e use <b>Testar</b> na conexão. Siemens: rack/slot certos e, no S7-1200/1500, PUT/GET
+      habilitado. Mitsubishi: conexão em código binário. Omron: porta 9600. O supervisório tenta reconectar a cada 3 s.</p>
+  </article>
+  <article class="verbete" id="p-tracejado" data-chaves="tracejado item sem comunicacao valor ### qualidade ruim">
+    <h3>Um item mostra ### ou fica tracejado</h3>
+    <p>A tag dele não está lendo: conexão fora, endereço errado ou tipo de dado que não combina com o endereço. Use
+      <b>Testar</b> na conexão e confira o endereço com os exemplos de <a href="#conexoes">Conexões e endereços</a>.</p>
+  </article>
+  <article class="verbete" id="p-valor-absurdo" data-chaves="valor absurdo errado real dint modbus inverter palavras">
+    <h3>O valor chega absurdo (ex.: 1,2e-38)</h3>
+    <p>Tipo de dado errado (REAL lido como DINT ou vice-versa) ou ordem das palavras. No Modbus, marque
+      <i>inverter palavras</i> na conexão. Confira também se o endereço aponta para o início do valor.</p>
+  </article>
+  <article class="verbete" id="p-nao-escreve" data-chaves="botao nao escreve nao liga entrada escrita falha cadeado acesso negado">
+    <h3>O botão não escreve no CLP</h3>
+    <ul class="passos-ajuda">
+      <li>Aparece cadeado ou "Acesso negado": entre com um usuário com o nível exigido.</li>
+      <li>"Falha na escrita" no rodapé: a área do CLP é só leitura (ex.: entradas I/X), ou o S7-1200 está sem PUT/GET.</li>
+      <li>O valor volta sozinho: o programa do CLP está sobrescrevendo a variável a cada ciclo.</li>
+    </ul>
+  </article>
+  <article class="verbete" id="p-tela-sumiu" data-chaves="tela nao aparece aba sumiu menu janela">
+    <h3>Uma tela não aparece nas abas</h3>
+    <p>Telas marcadas como <b>janela de objeto da classe</b> abrem só como popup. Telas com nível de acesso aparecem com
+      cadeado até alguém entrar com o nível.</p>
+  </article>
+  <article class="verbete" id="p-script" data-chaves="script erro interrompido 5 s lento trace log">
+    <h3>O script dá erro ou é interrompido</h3>
+    <p>O erro aparece no rodapé do supervisório e na janela do servidor, com a linha. Scripts que passam de 5 s são
+      interrompidos: não use laços infinitos nem <code>time.sleep</code> longo. Use <code>Application.Trace(...)</code> para
+      acompanhar valores.</p>
+  </article>
+  <article class="verbete" id="p-porta" data-chaves="porta em uso 8080 address already in use outro computador rede firewall">
+    <h3>O supervisório não abre em outro computador</h3>
+    <p>No PC do servidor, libere a porta do projeto (padrão 8080) no Firewall do Windows e acesse
+      <code>http://IP-do-servidor:8080/</code>. "Porta em uso": outro programa já usa a porta; troque em
+      <i>Configurações</i> do projeto ou rode <code>python servidor.py --porta 8090</code>.</p>
+  </article>
+  <article class="verbete" id="p-zip" data-chaves="zip python instalar outro pc iniciar.bat nao abre">
+    <h3>O ZIP não roda em outro PC</h3>
+    <p>Instale o Python 3 (64 bits) e rode <code>iniciar.bat</code>. Projetos com OPC UA pedem a mesma versão do Python do
+      editor. O ZIP não precisa de internet.</p>
+  </article>
+</section>
+
+<section class="secao-ajuda" id="banco">
+  <h2>Banco de dados e gráfico</h2>
+  <article class="verbete" id="banco-config" data-chaves="postgresql banco de dados pg8000 historico tabela">
+    <h3>Banco de dados (PostgreSQL, opcional)</h3>
+    <p>Em <b>Banco de dados → Adicionar banco</b>: servidor, porta (5432), banco, usuário e senha. Use <b>Testar</b>: a tabela
+      de histórico (<code>public.historico</code>) é criada sozinha. Sem banco, o supervisório funciona normalmente.</p>
+    <pre class="exemplo">historico(id, data_hora timestamptz, tag, valor double precision, texto, qualidade)</pre>
+  </article>
+  <article class="verbete" id="grafico-banco" data-chaves="grafico tendencia historico penas janela">
+    <h3>Gráfico de tendência</h3>
+    <p>Até 4 penas (tags) por gráfico. Com <b>Carregar histórico do banco</b> ligado e as tags gravando histórico, o gráfico
+      abre já preenchido com o período da janela de tempo; sem banco, mostra a partir do momento em que a tela abriu.</p>
+  </article>
+</section>
+
+<div class="ajuda-vazia" id="nada" hidden>Nada encontrado. Tente outra palavra (ex.: <code>cor</code>, <code>tag</code>, <code>janela</code>).</div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% estatico 'widgets.js' %}"></script>
+<script src="{% estatico 'editor/appbrowser.js' %}"></script>
+<script src="{% estatico 'editor/ajuda.js' %}"></script>
+{% endblock %}

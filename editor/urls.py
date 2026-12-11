@@ -1,0 +1,63 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("", views.projetos, name="projetos"),
+    path("projeto/novo/", views.projeto_novo, name="projeto_novo"),
+    path("projeto/importar/", views.projeto_importar, name="projeto_importar"),
+    path("projeto/<int:pk>/", views.projeto, name="projeto"),
+    path("projeto/<int:pk>/editar/", views.projeto_editar, name="projeto_editar"),
+    path("projeto/<int:pk>/excluir/", views.projeto_excluir, name="projeto_excluir"),
+
+    path("projeto/<int:projeto_pk>/conexao/nova/", views.conexao_nova, name="conexao_nova"),
+    path("conexao/<int:pk>/editar/", views.conexao_editar, name="conexao_editar"),
+    path("conexao/<int:pk>/excluir/", views.conexao_excluir, name="conexao_excluir"),
+    path("conexao/<int:pk>/testar/", views.conexao_testar, name="conexao_testar"),
+    path("conexao/<int:pk>/navegar/", views.conexao_navegar, name="conexao_navegar"),
+    path("projeto/<int:projeto_pk>/banco/novo/", views.banco_novo, name="banco_novo"),
+    path("banco/<int:pk>/editar/", views.banco_editar, name="banco_editar"),
+    path("banco/<int:pk>/excluir/", views.banco_excluir, name="banco_excluir"),
+    path("banco/<int:pk>/testar/", views.banco_testar, name="banco_testar"),
+
+    path("projeto/<int:projeto_pk>/tag/nova/", views.tag_nova, name="tag_nova"),
+    path("tag/<int:pk>/editar/", views.tag_editar, name="tag_editar"),
+    path("tag/<int:pk>/excluir/", views.tag_excluir, name="tag_excluir"),
+
+    path("projeto/<int:projeto_pk>/tela/nova/", views.tela_nova, name="tela_nova"),
+    path("tela/<int:pk>/config/", views.tela_config, name="tela_config"),
+    path("tela/<int:pk>/editor/", views.tela_editor, name="tela_editor"),
+    path("ajuda/", views.ajuda, name="ajuda"),
+    path("projeto/<int:projeto_pk>/usuario/novo/", views.usuario_novo, name="usuario_novo"),
+    path("usuario/<int:pk>/editar/", views.usuario_editar, name="usuario_editar"),
+    path("usuario/<int:pk>/excluir/", views.usuario_excluir, name="usuario_excluir"),
+    path("projeto/<int:pk>/acesso/", views.projeto_acesso, name="projeto_acesso"),
+    path("projeto/<int:projeto_pk>/classe/nova/", views.classe_nova, name="classe_nova"),
+    path("classe/<int:pk>/config/", views.classe_config, name="classe_config"),
+    path("classe/<int:pk>/editor/", views.classe_editor, name="classe_editor"),
+    path("classe/<int:pk>/salvar/", views.classe_salvar, name="classe_salvar"),
+    path("classe/<int:pk>/excluir/", views.classe_excluir, name="classe_excluir"),
+    path("classe/<int:pk>/duplicar/", views.classe_duplicar, name="classe_duplicar"),
+    path("tela/<int:pk>/salvar/", views.tela_salvar, name="tela_salvar"),
+    path("tela/<int:pk>/excluir/", views.tela_excluir, name="tela_excluir"),
+    path("tela/<int:pk>/duplicar/", views.tela_duplicar, name="tela_duplicar"),
+    path("tela/<int:pk>/exportar/", views.tela_exportar, name="tela_exportar"),
+    path("projeto/<int:pk>/telas/importar/", views.telas_importar, name="telas_importar"),
+
+    path("projeto/<int:pk>/scripts/", views.projeto_scripts, name="projeto_scripts"),
+    path("projeto/<int:pk>/imagens/importar/", views.imagens_importar, name="imagens_importar"),
+    path("projeto/<int:pk>/imagens/<str:nome>", views.imagem_arquivo, name="imagem_arquivo"),
+    path("imagem/<int:pk>/excluir/", views.imagem_excluir, name="imagem_excluir"),
+    path("projeto/<int:pk>/executar/", views.executar, name="executar"),
+    path("projeto/<int:pk>/executar/api/projeto", views.executar_projeto),
+    path("projeto/<int:pk>/executar/api/estado", views.executar_estado),
+    path("projeto/<int:pk>/executar/api/historico", views.executar_historico),
+    path("projeto/<int:pk>/executar/api/escrever", views.executar_escrever),
+    path("projeto/<int:pk>/executar/api/evento", views.executar_evento),
+    path("projeto/<int:pk>/executar/api/entrar", views.executar_entrar),
+    path("projeto/<int:pk>/executar/api/sair", views.executar_sair),
+    path("projeto/<int:pk>/executar/parar/", views.executar_parar, name="executar_parar"),
+
+    path("projeto/<int:pk>/exportar/zip/", views.exportar_zip, name="exportar_zip"),
+    path("projeto/<int:pk>/exportar/base/", views.exportar_base, name="exportar_base"),
+]

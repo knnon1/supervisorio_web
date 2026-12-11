@@ -1,0 +1,34 @@
+{% extends "editor/base.html" %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>Projetos</h1>
+  <span class="espaco"></span>
+  <a class="btn primario" href="{% url 'projeto_novo' %}"><svg class="ic"><use href="#i-mais"/></svg>Novo projeto</a>
+</div>
+{% if projetos %}
+<div class="grade-projetos">
+  {% for p in projetos %}
+  <a class="projeto" href="{% url 'projeto' p.pk %}">
+    <div class="nome">{{ p.nome }}</div>
+    <div class="info">{{ p.conexoes.count }} conexão(ões) · {{ p.tags.count }} tag(s) · {{ p.telas.count }} tela(s)</div>
+    <div class="info">Alterado em {{ p.atualizado_em|date:"d/m/Y H:i" }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="cartao"><div class="vazio">Nenhum projeto ainda. Crie um novo projeto ou abra um arquivo base.</div></div>
+{% endif %}
+
+<div class="cartao" style="margin-top:26px">
+  <header><h2>Abrir arquivo base</h2></header>
+  <div class="corpo">
+    <p style="margin-top:0;color:var(--suave)">Importa um projeto editável salvo como arquivo base (<code>.svbase</code>).
+      O ZIP do supervisório gerado é somente de execução e não pode ser aberto aqui.</p>
+    <form method="post" action="{% url 'projeto_importar' %}" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      {% csrf_token %}
+      <span class="campo" style="margin:0;flex:1;min-width:240px">{{ importar.arquivo }}</span>
+      <button class="btn" type="submit">Importar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
