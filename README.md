@@ -84,6 +84,28 @@ A pasta [`exemplos/`](exemplos) tem telas prontas para importar em *Telas → Im
 | `Tela_Motores.svtela` | classe Motor com janela de comandos (liga, desliga, manutenção) |
 | `Tela_Demonstracao.svtela` | todos os tipos de item e vários scripts |
 
+### Projeto completo: ETA (estação de tratamento de água)
+
+A pasta [`exemplos/ETA/`](exemplos/ETA) tem 6 telas de um projeto realista, todas com o mesmo cabeçalho e menu de navegação:
+
+| Tela | Conteúdo |
+|---|---|
+| Visão geral | sinóptico com tanques, bombas e válvulas (objetos de classe), filtro, indicadores e resumo de alarmes |
+| Bombeamento | as três bombas com comandos, partida sequencial e parada geral por script, e o modo manual/automático |
+| Qualidade | pH, turbidez e cloro com faixas, dosadora de cloro com `Validate` e verificação por script |
+| Tendências | gráficos de níveis e do recalque, com botões de período que mudam o gráfico por script |
+| Alarmes | lista de alarmes com linha que muda de cor, resumo, reconhecimento e simulação de falhas |
+| Ajustes | setpoints com validação de faixa; exige nível 5 e o botão "Restaurar valores padrão" exige nível 8 |
+
+Para usar:
+1. Crie uma conexão **Simulador** chamada `simulador`.
+2. Crie nela as tags de [`tags_eta.json`](exemplos/ETA/tags_eta.json), que traz nome, tipo, endereço e descrição de cada uma.
+3. Importe os 6 arquivos `.svtela`, na ordem.
+
+O script [`gerar_eta.py`](exemplos/ETA/gerar_eta.py) gera tudo de novo se você quiser alterar o desenho.
+
+### Tela de demonstração
+
 A `Tela_Demonstracao` usa 8 tags de uma conexão do tipo Simulador. Crie-as no projeto antes de importar:
 
 | Tag | Tipo | Endereço no Simulador |

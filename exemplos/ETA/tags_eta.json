@@ -1,0 +1,194 @@
+[
+ {
+  "nome": "LT101",
+  "tipo": "REAL",
+  "endereco": "seno:35:85:180",
+  "descricao": "Nível do TQ-101 captação (%)"
+ },
+ {
+  "nome": "LT201",
+  "tipo": "REAL",
+  "endereco": "seno:25:90:240",
+  "descricao": "Nível do TQ-201 reservatório (%)"
+ },
+ {
+  "nome": "FT101",
+  "tipo": "REAL",
+  "endereco": "aleatorio:112:128",
+  "descricao": "Vazão de recalque (m³/h)"
+ },
+ {
+  "nome": "PT101",
+  "tipo": "REAL",
+  "endereco": "aleatorio:3.6:4.4",
+  "descricao": "Pressão de recalque (bar)"
+ },
+ {
+  "nome": "TT101",
+  "tipo": "REAL",
+  "endereco": "rampa:22:27:600",
+  "descricao": "Temperatura da água (°C)"
+ },
+ {
+  "nome": "AIT101",
+  "tipo": "REAL",
+  "endereco": "aleatorio:6.9:7.4",
+  "descricao": "pH da água tratada"
+ },
+ {
+  "nome": "AIT102",
+  "tipo": "REAL",
+  "endereco": "seno:0.3:1.3:90",
+  "descricao": "Turbidez na saída do filtro (NTU)"
+ },
+ {
+  "nome": "AIT103",
+  "tipo": "REAL",
+  "endereco": "aleatorio:0.9:1.5",
+  "descricao": "Cloro residual (mg/L)"
+ },
+ {
+  "nome": "B101_Ligado",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-101 em operação"
+ },
+ {
+  "nome": "B102_Ligado",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-102 em operação"
+ },
+ {
+  "nome": "B103_Ligado",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-103 em operação"
+ },
+ {
+  "nome": "B101_Falha",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-101 em falha"
+ },
+ {
+  "nome": "B102_Falha",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-102 em falha"
+ },
+ {
+  "nome": "B103_Falha",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-103 em falha"
+ },
+ {
+  "nome": "B101_Manut",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-101 em manutenção"
+ },
+ {
+  "nome": "B102_Manut",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-102 em manutenção"
+ },
+ {
+  "nome": "B103_Manut",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Bomba B-103 em manutenção"
+ },
+ {
+  "nome": "B101_Corrente",
+  "tipo": "REAL",
+  "endereco": "aleatorio:41:45",
+  "descricao": "Corrente do motor B-101 (A)"
+ },
+ {
+  "nome": "B102_Corrente",
+  "tipo": "REAL",
+  "endereco": "aleatorio:40:44",
+  "descricao": "Corrente do motor B-102 (A)"
+ },
+ {
+  "nome": "B103_Corrente",
+  "tipo": "REAL",
+  "endereco": "aleatorio:27:30",
+  "descricao": "Corrente do motor B-103 (A)"
+ },
+ {
+  "nome": "XV101_Aberta",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Válvula XV-101 aberta (entrada do filtro)"
+ },
+ {
+  "nome": "XV201_Aberta",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Válvula XV-201 aberta (saída do filtro)"
+ },
+ {
+  "nome": "DOS201_Ligado",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Dosadora de cloro DOS-201 ligada"
+ },
+ {
+  "nome": "DOS201_SP",
+  "tipo": "REAL",
+  "endereco": "",
+  "descricao": "Vazão da dosadora DOS-201 (L/h)"
+ },
+ {
+  "nome": "SP_LT101",
+  "tipo": "REAL",
+  "endereco": "",
+  "descricao": "Setpoint de nível do TQ-101 (%)"
+ },
+ {
+  "nome": "SP_LT201",
+  "tipo": "REAL",
+  "endereco": "",
+  "descricao": "Setpoint de nível do TQ-201 (%)"
+ },
+ {
+  "nome": "PT101_SP",
+  "tipo": "REAL",
+  "endereco": "",
+  "descricao": "Setpoint de pressão de recalque (bar)"
+ },
+ {
+  "nome": "Modo_Auto",
+  "tipo": "BOOL",
+  "endereco": "",
+  "descricao": "Planta em modo automático"
+ },
+ {
+  "nome": "AL_NivelAlto_TQ101",
+  "tipo": "BOOL",
+  "endereco": "pulso:40",
+  "descricao": "Alarme: nível alto no TQ-101"
+ },
+ {
+  "nome": "AL_NivelBaixo_TQ201",
+  "tipo": "BOOL",
+  "endereco": "pulso:95",
+  "descricao": "Alarme: nível baixo no TQ-201"
+ },
+ {
+  "nome": "AL_PressaoBaixa",
+  "tipo": "BOOL",
+  "endereco": "pulso:55",
+  "descricao": "Alarme: pressão baixa no recalque"
+ },
+ {
+  "nome": "AL_TurbidezAlta",
+  "tipo": "BOOL",
+  "endereco": "pulso:70",
+  "descricao": "Alarme: turbidez alta na saída do filtro"
+ }
+]

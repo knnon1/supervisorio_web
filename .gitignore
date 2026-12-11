@@ -26,3 +26,6 @@ env/
 .claude/settings.local.json
 Thumbs.db
 desktop.ini
+
+# Copias de seguranca do banco
+backups/
