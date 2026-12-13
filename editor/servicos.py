@@ -675,10 +675,21 @@ FORMATO_TELA = "supervisorio-tela"
 EXTENSAO_TELA = ".svtela"
 
 
+def _telas_dos_quadros(projeto, tela):
+    """Telas mostradas nos quadros e as que os botoes de navegacao delas abrem (o menu continua funcionando)."""
+    comuns = {t.nome: t for t in projeto.telas.filter(quadros__isnull=True)}
+    fila, partes = modulo_quadros.telas_usadas(tela.quadros), []
+    while fila:
+        parte = comuns.pop(fila.pop(0), None)
+        if parte is not None:
+            partes.append(parte)
+            fila += [i["tela"] for i in parte.itens if i.get("tipo") == "navegacao" and i.get("tela")]
+    return partes
+
+
 def exportar_tela(tela):
     projeto = tela.projeto
-    # tela dividida em quadros leva junto as telas mostradas neles
-    partes = list(projeto.telas.filter(nome__in=modulo_quadros.telas_usadas(tela.quadros), quadros__isnull=True))
+    partes = _telas_dos_quadros(projeto, tela)
     usadas, tags, nomes_classes = set(), set(), set()
     for origem in [tela] + partes:
         if origem.fundo_imagem:
@@ -781,7 +792,8 @@ def importar_tela(projeto, conteudo):
                         quadros=limpar_quadros(t.get("quadros")))
             tela.full_clean(exclude=["projeto"])
             tela.save()
-            telas_dos_quadros = set(modulo_quadros.telas_usadas(tela.quadros))
+            # numa tela dividida, o que nao e janela de classe veio dos quadros ou do menu deles
+            telas_dos_quadros = {j.get("nome") for j in dados.get("janelas", []) if not j.get("classe")} if tela.quadros else set()
             # telas dos quadros e janelas (popups) das classes usadas pela tela
             for j in dados.get("janelas", []):
                 if projeto.telas.filter(nome=j.get("nome")).exists():

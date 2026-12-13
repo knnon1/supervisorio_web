@@ -84,6 +84,7 @@ A pasta [`exemplos/`](exemplos) tem telas prontas para importar em *Telas → Im
 | `Tela_Exemplo.svtela` | itens básicos ligados a tags |
 | `Tela_Valvulas.svtela` | classe Válvula com animações |
 | `Tela_Motores.svtela` | classe Motor com janela de comandos (liga, desliga, manutenção) |
+| `Tela_Quadros.svtela` | tela dividida em quadros: cabeçalho, menu, área principal que troca e rodapé (usa as tags de `ETA/tags_eta.json`) |
 | `Tela_Demonstracao.svtela` | todos os tipos de item e vários scripts |
 
 ### Projeto completo: ETA (estação de tratamento de água)
