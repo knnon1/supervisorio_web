@@ -1,0 +1,106 @@
+{% extends "editor/base.html" %}
+{% load estaticos %}
+{% block titulo %}Importar tags{% endblock %}
+{% block trilha %}<i class="sep"></i><a href="{% url 'projeto' projeto.pk %}#tags">{{ projeto.nome }}</a>{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Importar tags</h1></div>
+
+{% if not conexoes %}
+<div class="cartao"><div class="vazio">As tags precisam de uma conexão com o CLP. <a href="{% url 'conexao_nova' projeto.pk %}">Crie a conexão</a> e volte aqui.</div></div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="cartao" id="form-ler">
+  <header><h2>1. De onde vêm as tags</h2></header>
+  <div class="corpo">
+    {% csrf_token %}
+    <div class="importar-grade">
+      <div class="campo">
+        <label for="conexao">Conexão de destino</label>
+        <select name="conexao" id="conexao">
+          {% for c in conexoes %}<option value="{{ c.pk }}" data-tipo="{{ c.tipo }}"{% if c.pk == conexao.pk %} selected{% endif %}>{{ c.nome }} ({{ c.get_tipo_display }})</option>{% endfor %}
+        </select>
+        <div class="ajuda">As tags importadas vão ler e escrever por esta conexão.</div>
+      </div>
+      <div class="campo">
+        <label for="arquivos">Arquivos exportados</label>
+        <input type="file" name="arquivos" id="arquivos" multiple accept=".l5x,.csv,.xlsx,.xml,.sdf,.asc,.db,.udt,.scl,.awl,.txt,.json">
+        <div class="ajuda">O formato é descoberto sozinho. Envie o DB e os UDTs dele juntos.</div>
+      </div>
+      <div class="campo">
+        <label for="prefixo">Prefixo nos nomes (opcional)</label>
+        <input type="text" name="prefixo" id="prefixo" maxlength="20" value="{{ opcoes.prefixo }}" placeholder="CLP1_">
+        <div class="ajuda">Útil quando dois CLPs têm tags com o mesmo nome.</div>
+      </div>
+      <div class="campo">
+        <label for="limite_array">Elementos por array</label>
+        <input type="number" name="limite_array" id="limite_array" min="1" max="5000" value="{{ opcoes.limite_array }}">
+        <div class="ajuda">Em arrays maiores, só os primeiros são listados.</div>
+      </div>
+      <div class="campo" data-familia="siemens">
+        <label for="dbs">Número do DB (fonte do TIA Portal)</label>
+        <input type="text" name="dbs" id="dbs" value="{{ opcoes.dbs }}" placeholder="10   ou   Motores=10; Valvulas=11">
+        <div class="ajuda">O arquivo .db do TIA traz só o nome do bloco. STEP 7 clássico já traz o número.</div>
+      </div>
+    </div>
+    <div class="acoes-form">
+      <button class="btn primario" type="submit" name="acao" value="ler"><svg class="ic"><use href="#i-subir"/></svg>Ler arquivos</button>
+      <button class="btn" type="submit" name="acao" value="clp" data-tipos="rockwell_logix"><svg class="ic"><use href="#i-conexao"/></svg>Ler do CLP</button>
+      <a class="btn" href="{% url 'projeto' projeto.pk %}#tags">Cancelar</a>
+    </div>
+    <details class="importar-como"{% if not leitura %} open{% endif %}>
+      <summary>Como exportar as tags do CLP</summary>
+      <table class="tabela-ajuda">
+        <tr data-familia="rockwell"><td><b>Studio 5000 / RSLogix 5000</b></td><td><i>File &gt; Save As</i> com tipo <b>.L5X</b>. Traz os campos dos UDTs e AOIs.
+          O CSV (<i>Tools &gt; Export &gt; Tags</i>) também serve, mas sem os campos das estruturas. Com o CLP em rede, use <b>Ler do CLP</b>.</td></tr>
+        <tr data-familia="rockwell"><td><b>RSLogix 500</b></td><td>Exporte o banco de endereços e símbolos em <b>.CSV</b>.</td></tr>
+        <tr data-familia="siemens"><td><b>TIA Portal, tags</b></td><td>Em <i>Tags do CLP &gt; Mostrar todas as tags</i>, botão <i>Exportar</i>: <b>.xlsx</b> (também .xml ou .sdf).</td></tr>
+        <tr data-familia="siemens"><td><b>TIA Portal, DBs</b></td><td>Botão direito no DB, <i>Gerar fonte a partir de blocos</i>: <b>.db</b>. Faça o mesmo com os UDTs (<b>.udt</b>).
+          O DB precisa estar com o <b>acesso otimizado desmarcado</b>.</td></tr>
+        <tr data-familia="siemens"><td><b>STEP 7 (S7-300/400)</b></td><td>Tabela de símbolos: <i>Symbol Table &gt; Export</i> em <b>.sdf</b> ou <b>.asc</b>.
+          DBs: <i>File &gt; Generate Source</i> (<b>.awl</b>).</td></tr>
+        <tr><td><b>Este editor</b></td><td>O <b>.csv</b> do botão Exportar da lista de tags. Pode ser editado no Excel.</td></tr>
+      </table>
+      <p class="ajuda" data-familia="siemens">CLPs Siemens não entregam os nomes das tags pela rede nesta conexão, por isso a importação é sempre por arquivo.</p>
+    </details>
+  </div>
+</form>
+
+{% if leitura %}
+<form method="post" class="cartao" id="form-gravar">
+  {% csrf_token %}
+  <input type="hidden" name="acao" value="gravar">
+  <input type="hidden" name="conexao" value="{{ conexao.pk }}">
+  <input type="hidden" name="linhas" id="linhas">
+  <header><h2>2. Escolha as tags <span class="qtd">{{ leitura.linhas|length }}</span></h2>
+    {% for f in leitura.formatos %}<span class="etiqueta">{{ f }}</span>{% endfor %}</header>
+  <div class="corpo">
+    {% for a in leitura.avisos %}<div class="aviso-importar">{{ a }}</div>{% endfor %}
+    {% if ignoradas %}
+    <details class="importar-como"><summary>{{ total_ignoradas }} não podem ser importadas</summary>
+      <table class="tabela-ajuda">{% for motivo, n in ignoradas %}<tr><td>{{ n }}</td><td>{{ motivo }}</td></tr>{% endfor %}</table></details>
+    {% endif %}
+    {% if leitura.linhas %}
+    <div class="importar-filtros">
+      <input type="search" id="filtro" placeholder="Filtrar por nome, endereço ou descrição" aria-label="Filtrar tags">
+      <select id="situacao" aria-label="Situação"><option value="">Todas</option><option value="nova">Só as novas</option><option value="existe">Já existem no projeto</option><option value="marcada">Só as marcadas</option></select>
+      <span id="contagem" aria-live="polite"></span>
+    </div>
+    <div class="importar-tabela"><table class="lista">
+      <thead><tr><th><input type="checkbox" id="todas" aria-label="Marcar todas as filtradas"></th><th>Nome no editor</th><th>Endereço</th><th>Tipo</th><th>Descrição</th><th>Situação</th></tr></thead>
+      <tbody id="corpo-tags"></tbody></table></div>
+    <button class="btn mini" type="button" id="mais" hidden>Mostrar mais</button>
+    <div class="campo importar-modo">
+      <label for="modo">Tags que já existem no projeto</label>
+      <select name="modo" id="modo"><option value="manter">Manter como estão</option><option value="atualizar"{% if leitura.familia == 'editor' %} selected{% endif %}>Atualizar conexão, endereço, tipo e descrição</option></select>
+    </div>
+    <div class="acoes-form">
+      <button class="btn primario" type="submit" id="importar">Importar</button>
+      <a class="btn" href="{% url 'projeto' projeto.pk %}#tags">Cancelar</a>
+    </div>
+    {% else %}<div class="vazio">Nenhuma tag que o supervisório consiga ler foi encontrada.</div>{% endif %}
+  </div>
+</form>
+{{ leitura.linhas|json_script:"dados-tags" }}
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% estatico 'editor/importar_tags.js' %}"></script>{% endblock %}

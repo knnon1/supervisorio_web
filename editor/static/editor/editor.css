@@ -627,3 +627,22 @@ pre.exemplo { position: relative; background: var(--campo); border: 1px solid va
   .verbete code { background: #f2f2f2; color: #000; border-color: #ccc; }
 }
 .nota-ajuda { font-size: 13px; color: #9aa5b1 !important; border-left: 2px solid var(--ambar); padding-left: 10px; }
+
+/* ------------------------------------------------------ importar tags */
+.importar-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 20px; }
+.importar-como { margin-top: 16px; font-size: 13px; }
+.importar-como summary { cursor: pointer; font-weight: 600; }
+.importar-como [hidden], .acoes-form [hidden] { display: none; }
+.importar-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.importar-filtros input, .importar-filtros select { min-height: 34px; padding: 6px 10px; background: var(--campo); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: var(--raio); font: inherit; }
+.importar-filtros input { flex: 1 1 260px; }
+#contagem { color: var(--suave); font-size: 12.5px; }
+.importar-tabela { max-height: 56vh; overflow: auto; border: 1px solid var(--linha); border-radius: var(--raio); margin-bottom: 10px; }
+.importar-tabela thead th { position: sticky; top: 0; z-index: 1; }
+.importar-tabela td code { word-break: break-all; }
+.importar-modo { max-width: 420px; margin-top: 18px; }
+.aviso-importar { padding: 9px 12px; margin-bottom: 8px; border: 1px solid var(--ambar-borda); background: var(--ambar-fundo);
+  border-radius: var(--raio); font-size: 13px; }
+.etiqueta.sit-nova { color: var(--verde-claro); border-color: #25503a; background: #15241c; }
+.etiqueta.sit-existe, .etiqueta.sit-endereco { color: #f0c96a; border-color: #5c4c1d; background: #282314; }

@@ -62,6 +62,8 @@
 
 <section class="cartao" id="tags">
   <header><h2>Tags <span class="qtd">{{ tags|length }}</span></h2><span class="espaco"></span>
+    <a class="btn mini" href="{% url 'tags_importar' projeto.pk %}" title="Lê tags do Studio 5000, RSLogix, TIA Portal, STEP 7 ou de outro projeto"><svg class="ic"><use href="#i-subir"/></svg>Importar tags</a>
+    {% if tags %}<a class="btn mini" href="{% url 'tags_exportar' projeto.pk %}" title="Salva todas as tags em um .csv que abre no Excel"><svg class="ic"><use href="#i-baixar"/></svg>Exportar tags</a>{% endif %}
     <a class="btn mini primario" href="{% url 'tag_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova tag</a></header>
   {% if tags %}
   <table class="lista">

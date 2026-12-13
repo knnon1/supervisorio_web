@@ -138,6 +138,25 @@ pulso:2             liga/desliga a cada 2 s</pre>
       <tr><td><code>REAL</code></td><td>ponto flutuante 32 bits</td></tr>
     </table>
   </article>
+  <article class="verbete" id="tag-importar" data-chaves="importar exportar tags csv l5x xlsx studio 5000 rslogix tia portal step 7 rockwell siemens udt db excel">
+    <h3>Importar e exportar tags</h3>
+    <p>Na seção Tags, <b>Importar tags</b> lê a lista que o software do CLP exporta. Escolha a conexão de destino, envie o
+      arquivo, marque as tags que quer e clique em Importar. Nada é gravado antes disso.</p>
+    <table class="tabela-ajuda">
+      <tr><td><b>Studio 5000 / RSLogix 5000</b></td><td><code>.L5X</code> (recomendado: traz os campos de UDT e AOI) ou <code>.CSV</code>. Com o CLP em rede,
+        <b>Ler do CLP</b> busca a lista direto nele.</td></tr>
+      <tr><td><b>RSLogix 500</b></td><td><code>.CSV</code> de endereços e símbolos</td></tr>
+      <tr><td><b>TIA Portal</b></td><td>tabela de tags em <code>.xlsx</code>, <code>.xml</code> ou <code>.sdf</code>; DBs pela fonte <code>.db</code>, junto com os <code>.udt</code></td></tr>
+      <tr><td><b>STEP 7</b></td><td>símbolos em <code>.sdf</code> ou <code>.asc</code>; DBs pela fonte <code>.awl</code></td></tr>
+    </table>
+    <p>Nos DBs Siemens o endereço de cada campo é calculado pela ordem da declaração. Isso só vale com o <b>acesso otimizado
+      desmarcado</b> no bloco. A fonte do TIA não traz o número do DB: informe-o na página
+      (<code>10</code> ou <code>Motores=10; Valvulas=11</code>).</p>
+    <p>O nome vira um nome válido no editor: <code>Motor[1].Ligado</code> passa a ser <code>Motor_1_Ligado</code>. Textos (STRING),
+      BYTE e inteiros de 64 bits ficam de fora, porque o supervisório não lê esses tipos.</p>
+    <p><b>Exportar tags</b> salva um <code>.csv</code> que abre no Excel, com histórico, nível e scripts. Edite e importe de volta
+      com <i>Atualizar</i>, ou use em outro projeto.</p>
+  </article>
   <article class="verbete" id="tag-historico" data-chaves="historico banda morta periodo gravar banco">
     <h3>Gravar histórico</h3>
     <p>Na tag, marque <b>gravar histórico no banco de dados</b> (precisa de um banco ativo). <b>Banda morta</b>: só grava

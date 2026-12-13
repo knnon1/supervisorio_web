@@ -31,6 +31,7 @@ Tudo funciona **offline**: não usa CDN, fontes nem serviços externos.
   - login no supervisório e cadeado nos comandos e telas restritos
   - o servidor confere o nível antes de escrever no CLP
 - **Histórico em PostgreSQL** (opcional) para os gráficos de tendência.
+- **Importar e exportar tags**: lê listas do Studio 5000, RSLogix 500, TIA Portal e STEP 7, e direto de CLPs Logix.
 - **Importar e exportar telas** (`.svtela`) e o projeto inteiro (`.svbase`).
 - **Ajuda embutida** (tecla F1): dicionário de itens, classes, comandos de script, usuários e solução de problemas.
 
@@ -99,7 +100,7 @@ A pasta [`exemplos/ETA/`](exemplos/ETA) tem 6 telas de um projeto realista, toda
 
 Para usar:
 1. Crie uma conexão **Simulador** chamada `simulador`.
-2. Crie nela as tags de [`tags_eta.json`](exemplos/ETA/tags_eta.json), que traz nome, tipo, endereço e descrição de cada uma.
+2. Em *Tags → Importar tags*, envie o [`tags_eta.json`](exemplos/ETA/tags_eta.json) para criar as 32 tags.
 3. Importe os 6 arquivos `.svtela`, na ordem.
 
 O script [`gerar_eta.py`](exemplos/ETA/gerar_eta.py) gera tudo de novo se você quiser alterar o desenho.

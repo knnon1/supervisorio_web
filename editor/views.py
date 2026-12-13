@@ -10,7 +10,7 @@ from nucleo.acesso import AcessoNegado
 from nucleo.drivers import criar_driver
 from nucleo.scripts import EVENTOS_ENTRADA, EVENTOS_ITEM, EVENTOS_TELA, PARAMETROS
 
-from . import servicos
+from . import servicos, tags_arquivo
 from .forms import AcessoForm, BancoForm, ClasseForm, ConexaoForm, ImportarForm, ProjetoForm, ScriptsProjetoForm, TagForm, TelaForm, UsuarioForm
 from .models import BancoDados, Classe, Conexao, Imagem, Projeto, Tag, Tela, Usuario
 
@@ -358,6 +358,61 @@ def tag_excluir(request, pk):
     tag.delete()
     messages.success(request, "Tag excluida.")
     return redirect(_painel(projeto, "tags"))
+
+
+def tags_exportar(request, projeto_pk):
+    projeto = get_object_or_404(Projeto, pk=projeto_pk)
+    resposta = HttpResponse(tags_arquivo.exportar(projeto), content_type="text/csv; charset=utf-8")
+    nome = servicos.re.sub(r"[^A-Za-z0-9_-]+", "_", projeto.nome).strip("_") or "projeto"
+    resposta["Content-Disposition"] = f'attachment; filename="Tags_{nome}.csv"'
+    return resposta
+
+
+def tags_importar(request, projeto_pk):
+    """Le as tags do arquivo (ou do CLP), mostra para escolher e grava as escolhidas."""
+    projeto = get_object_or_404(Projeto, pk=projeto_pk)
+    conexoes = list(projeto.conexoes.all())
+    conexao = next((c for c in conexoes if str(c.pk) == request.POST.get("conexao")), conexoes[0] if conexoes else None)
+    opcoes = {"prefixo": request.POST.get("prefixo", "").strip()[:20], "dbs": request.POST.get("dbs", ""),
+              "limite_array": 50}
+    if request.POST.get("limite_array", "").isdigit():
+        opcoes["limite_array"] = min(max(int(request.POST["limite_array"]), 1), 5000)
+    contexto = {"projeto": projeto, "conexoes": conexoes, "conexao": conexao, "opcoes": opcoes}
+    acao = request.POST.get("acao")
+    if request.method == "POST" and conexao:
+        try:
+            if acao == "gravar":
+                try:
+                    linhas = json.loads(request.POST.get("linhas") or "[]")
+                except ValueError:
+                    raise servicos.ErroProjeto("Lista de tags invalida.")
+                criadas, atualizadas, mantidas, erros = tags_arquivo.gravar(
+                    projeto, linhas, conexao, request.POST.get("modo") == "atualizar")
+                resumo = [f"{criadas} tag(s) criada(s)"]
+                if atualizadas:
+                    resumo.append(f"{atualizadas} atualizada(s)")
+                if mantidas:
+                    resumo.append(f"{mantidas} já existia(m) e foi(ram) mantida(s)")
+                messages.success(request, ", ".join(resumo) + ".")
+                for erro in erros[:10]:
+                    messages.error(request, erro)
+                if len(erros) > 10:
+                    messages.error(request, f"... e mais {len(erros) - 10} tag(s) com erro.")
+                return redirect(_painel(projeto, "tags"))
+            leitura = tags_arquivo.Leitura(opcoes["limite_array"], tags_arquivo.numeros_de_db(opcoes["dbs"]))
+            if acao == "clp":
+                tags_arquivo.ler_do_clp(conexao, leitura)
+            else:
+                arquivos = request.FILES.getlist("arquivos")
+                if not arquivos:
+                    raise servicos.ErroProjeto("Escolha o arquivo exportado do software do CLP.")
+                tags_arquivo.ler_arquivos([(a.name, a.read()) for a in arquivos], leitura)
+            tags_arquivo.preparar(projeto, leitura, conexao, opcoes["prefixo"])
+            contexto.update(leitura=leitura, ignoradas=leitura.ignoradas.most_common(),
+                            total_ignoradas=sum(leitura.ignoradas.values()))
+        except servicos.ErroProjeto as exc:
+            messages.error(request, str(exc))
+    return render(request, "editor/tags_importar.html", contexto)
 
 
 # --------------------------------------------------------------------- telas

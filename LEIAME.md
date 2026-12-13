@@ -187,6 +187,23 @@ O ZIP leva só o hash das senhas (PBKDF2). Scripts: `Application.User`, `Applica
 Botão **Ajuda** no topo (ou F1): dicionário pesquisável de itens, classes, janelas, comandos de script,
 endereços, usuários e solução de problemas, com exemplos para copiar.
 
+## Importar e exportar tags
+
+Na seção **Tags**, **Importar tags** lê arquivos do software do CLP, mostra o que achou e grava só o que for marcado:
+
+| Origem | Arquivo |
+|---|---|
+| Studio 5000 / RSLogix 5000 | `.L5X` (abre UDT e AOI) ou `.CSV` (sem os campos das estruturas) |
+| ControlLogix / CompactLogix em rede | botão **Ler do CLP** |
+| RSLogix 500 | `.CSV` de endereços e símbolos |
+| TIA Portal, tabela de tags | `.xlsx`, `.xml`, `.sdf` |
+| TIA Portal, DBs | fonte `.db` + `.udt` (DB sem acesso otimizado; informe o número do DB) |
+| STEP 7 clássico | símbolos `.sdf` / `.asc`, fonte `.awl` dos DBs |
+| Este editor | `.csv` do botão **Exportar tags** (ou `.json`, como `exemplos/ETA/tags_eta.json`) |
+
+Tipos que o supervisório não lê (STRING, BYTE, 64 bits) são contados e deixados de fora. CLPs Siemens não
+entregam os nomes pela rede, então a importação é por arquivo. O código fica em `editor/tags_arquivo.py`.
+
 ## Exportar e importar telas
 
 Na seção **Telas** da página do projeto, **⬇ Exportar** salva a tela num arquivo `.svtela` com itens,

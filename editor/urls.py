@@ -21,6 +21,8 @@ urlpatterns = [
     path("banco/<int:pk>/testar/", views.banco_testar, name="banco_testar"),
 
     path("projeto/<int:projeto_pk>/tag/nova/", views.tag_nova, name="tag_nova"),
+    path("projeto/<int:projeto_pk>/tags/importar/", views.tags_importar, name="tags_importar"),
+    path("projeto/<int:projeto_pk>/tags/exportar/", views.tags_exportar, name="tags_exportar"),
     path("tag/<int:pk>/editar/", views.tag_editar, name="tag_editar"),
     path("tag/<int:pk>/excluir/", views.tag_excluir, name="tag_excluir"),
 
