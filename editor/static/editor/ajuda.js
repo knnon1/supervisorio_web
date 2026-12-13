@@ -30,7 +30,7 @@
   };
   var COM_NIVEL = { botao: 1, entrada: 1, navegacao: 1, objeto: 1 };
   var TIPOS_DADO = { texto: 'texto', numero: 'número', bool: 'sim/não', cor: 'cor', corop: 'cor ou nenhuma',
-    select: 'lista', tag: 'tag', imagem: 'imagem', tela: 'tela', classe: 'classe', penas: 'penas' };
+    select: 'lista', tag: 'tag', imagem: 'imagem', tela: 'tela', quadro: 'quadro', classe: 'classe', penas: 'penas' };
 
   function nomeScript(c) { return C.apelidos[c] ? C.apelidos[c] + ' / ' + c : c; }
 

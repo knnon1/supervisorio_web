@@ -8,10 +8,10 @@ from django.views.decorators.http import require_POST
 
 from nucleo.acesso import AcessoNegado
 from nucleo.drivers import criar_driver
-from nucleo.scripts import EVENTOS_ENTRADA, EVENTOS_ITEM, EVENTOS_TELA, PARAMETROS
+from nucleo.scripts import EVENTOS_ENTRADA, EVENTOS_ITEM, EVENTOS_TELA, PARAMETROS, visao_cliente
 
-from . import servicos, tags_arquivo
-from .forms import AcessoForm, BancoForm, ClasseForm, ConexaoForm, ImportarForm, ProjetoForm, ScriptsProjetoForm, TagForm, TelaForm, UsuarioForm
+from . import quadros, servicos, tags_arquivo
+from .forms import AcessoForm, BancoForm, ClasseForm, ConexaoForm, ImportarForm, ProjetoForm, QuadroForm, ScriptsProjetoForm, TagForm, TelaForm, UsuarioForm
 from .models import BancoDados, Classe, Conexao, Imagem, Projeto, Tag, Tela, Usuario
 
 
@@ -78,13 +78,16 @@ def projeto(request, pk):
     tags = list(projeto.tags.select_related("conexao"))
     for tag in tags:
         tag.uso = uso.get(tag.nome, 0)
+    telas = list(projeto.telas.all())
+    for tela in telas:
+        tela.partes = quadros.folhas(tela.quadros)
     return render(request, "editor/projeto.html", {
         "projeto": projeto,
         "conexoes": projeto.conexoes.all(),
         "bancos": projeto.bancos.all(),
         "tags_historico": sum(1 for t in tags if t.historico),
         "tags": tags,
-        "telas": projeto.telas.all(),
+        "telas": telas,
         "classes": _classes_com_uso(projeto),
         "usuarios": projeto.usuarios.all(),
         "form_acesso": AcessoForm(instance=projeto),
@@ -425,11 +428,22 @@ def tela_nova(request, projeto_pk):
     return _formulario(request, form, "Nova tela", _painel(projeto, "telas"), projeto=projeto)
 
 
+def quadro_novo(request, projeto_pk):
+    projeto = get_object_or_404(Projeto, pk=projeto_pk)
+    form = QuadroForm(request.POST or None, projeto=projeto, initial={"ordem": projeto.telas.count() + 1})
+    if request.method == "POST" and form.is_valid():
+        tela = form.save(commit=False)
+        tela.quadros = quadros.padrao()
+        tela.save()
+        return redirect("tela_editor", pk=tela.pk)
+    return _formulario(request, form, "Nova tela dividida em quadros", _painel(projeto, "telas"), projeto=projeto)
+
+
 def tela_config(request, pk):
     tela = get_object_or_404(Tela, pk=pk)
     projeto = tela.projeto
     nome_antigo = tela.nome
-    form = TelaForm(request.POST or None, instance=tela, projeto=projeto)
+    form = (QuadroForm if tela.quadros else TelaForm)(request.POST or None, instance=tela, projeto=projeto)
     if request.method == "POST" and form.is_valid():
         tela = form.save()
         servicos.renomear_referencia(projeto, "tela", nome_antigo, tela.nome)
@@ -459,7 +473,8 @@ def tela_duplicar(request, pk):
         n += 1
     Tela.objects.create(projeto=projeto, nome=nome, largura=tela.largura, altura=tela.altura,
                         fundo=tela.fundo, ordem=projeto.telas.count() + 1, itens=tela.itens,
-                        scripts=tela.scripts, fundo_imagem=tela.fundo_imagem, fundo_ajuste=tela.fundo_ajuste)
+                        scripts=tela.scripts, fundo_imagem=tela.fundo_imagem, fundo_ajuste=tela.fundo_ajuste,
+                        nivel=tela.nivel, classe=tela.classe, quadros=tela.quadros)
     messages.success(request, f"Tela duplicada como '{nome}'.")
     return redirect(_painel(projeto, "telas"))
 
@@ -491,8 +506,33 @@ def telas_importar(request, pk):
     return redirect(_painel(projeto, "telas"))
 
 
+def _quadro_editor(request, tela):
+    projeto = tela.projeto
+    comuns = projeto.telas.filter(quadros__isnull=True, classe="")
+    return render(request, "editor/quadro_editor.html", {
+        "projeto": projeto, "tela": tela,
+        "base_imagens": reverse("imagem_arquivo", args=[projeto.pk, "x"])[:-1],
+        "dados": {
+            "tela": {"nome": tela.nome, "fundo": tela.fundo, "scripts": tela.scripts or {}, "quadros": tela.quadros},
+            # desenho de cada tela, para a miniatura dentro do quadro
+            "telas": visao_cliente([{"nome": t.nome, "largura": t.largura, "altura": t.altura, "fundo": t.fundo,
+                                     "fundo_imagem": t.fundo_imagem, "fundo_ajuste": t.fundo_ajuste, "itens": t.itens}
+                                    for t in comuns]),
+            "url_telas": {t.nome: reverse("tela_editor", args=[t.pk]) for t in comuns},
+            "todas_telas": list(projeto.telas.values_list("nome", flat=True)),
+            "tags": [{"nome": t.nome, "tipo": t.tipo, "descricao": t.descricao} for t in projeto.tags.all()],
+            "eventos": {"tela": list(EVENTOS_TELA), "parametros": PARAMETROS},
+            "classes": [c.como_dict() for c in projeto.classes.all()],
+            "max_quadros": quadros.MAX_QUADROS,
+            "url_salvar": reverse("tela_salvar", args=[tela.pk]),
+        },
+    })
+
+
 def tela_editor(request, pk):
     tela = get_object_or_404(Tela, pk=pk)
+    if tela.quadros:
+        return _quadro_editor(request, tela)
     projeto = tela.projeto
     return render(request, "editor/tela_editor.html", {
         "projeto": projeto,
@@ -506,6 +546,7 @@ def tela_editor(request, pk):
                         "entrada": list(EVENTOS_ENTRADA), "parametros": PARAMETROS},
             "tags": [{"nome": t.nome, "tipo": t.tipo, "descricao": t.descricao} for t in projeto.tags.all()],
             "telas": [t.nome for t in projeto.telas.all()],
+            "quadros": sorted({f["nome"] for t in projeto.telas.all() for f in quadros.folhas(t.quadros)}),
             "imagens": list(projeto.imagens.values_list("nome", flat=True)),
             "url_salvar": reverse("tela_salvar", args=[tela.pk]),
             "classes": [c.como_dict() for c in projeto.classes.all()],
@@ -520,11 +561,14 @@ def tela_salvar(request, pk):
     tela = get_object_or_404(Tela, pk=pk)
     try:
         pedido = json.loads(request.body.decode("utf-8"))
-        tela.itens = servicos.limpar_itens(pedido.get("itens"))
+        if tela.quadros:
+            tela.quadros = servicos.limpar_quadros(pedido.get("quadros") or {})
+        else:
+            tela.itens = servicos.limpar_itens(pedido.get("itens"))
         tela.scripts = servicos.limpar_scripts(pedido.get("scripts"), EVENTOS_TELA, "Tela: ")
     except (ValueError, AttributeError, servicos.ErroProjeto) as exc:
         return JsonResponse({"ok": False, "erro": str(exc)}, status=400)
-    tela.save(update_fields=["itens", "scripts"])
+    tela.save(update_fields=["itens", "scripts", "quadros"])
     tela.projeto.save(update_fields=["atualizado_em"])
     # devolve os nomes definitivos (itens novos ganham nome no servidor)
     return JsonResponse({"ok": True, "itens": len(tela.itens), "nomes": [i["nome"] for i in tela.itens]})

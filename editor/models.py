@@ -177,9 +177,9 @@ class Tela(models.Model):
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="telas")
     nome = models.CharField("nome", max_length=60)
     largura = models.PositiveIntegerField(
-        "largura (px)", default=1280, validators=[MinValueValidator(200), MaxValueValidator(8000)])
+        "largura (px)", default=1280, validators=[MinValueValidator(20), MaxValueValidator(8000)])
     altura = models.PositiveIntegerField(
-        "altura (px)", default=720, validators=[MinValueValidator(200), MaxValueValidator(8000)])
+        "altura (px)", default=720, validators=[MinValueValidator(20), MaxValueValidator(8000)])
     fundo = models.CharField("cor de fundo", max_length=7, default="#0d1117", validators=[validar_cor])
     ordem = models.PositiveIntegerField("ordem no menu", default=0)
     itens = models.JSONField(default=list, blank=True)
@@ -197,6 +197,9 @@ class Tela(models.Model):
         "ajuste da imagem de fundo", max_length=10, default="cobrir",
         choices=[("cobrir", "Preencher a tela (pode cortar)"), ("ajustar", "Ajustar (mostra a imagem inteira)"),
                  ("esticar", "Esticar"), ("centro", "Tamanho original, centralizada")])
+
+    # tela dividida em quadros (ver editor/quadros.py); None = tela comum
+    quadros = models.JSONField(null=True, blank=True, default=None)
 
     class Meta:
         ordering = ["ordem", "nome"]

@@ -1,0 +1,45 @@
+{% load static estaticos %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>{{ tela.nome }} · {{ projeto.nome }}</title>
+<link rel="stylesheet" href="{% estatico 'editor/editor.css' %}">
+</head>
+<body class="ed ed-quadros">
+{% include "editor/icones.html" %}
+<div class="ed-barra">
+  <a class="btn icone" id="voltar" href="{% url 'projeto' projeto.pk %}#telas" title="Voltar ao projeto"><svg class="ic"><use href="#i-voltar"/></svg></a>
+  <div class="ed-titulo">
+    <span class="ed-projeto">{{ projeto.nome }}</span>
+    <span class="nome">{{ tela.nome }}</span>
+  </div>
+  <a class="btn mini fantasma" id="propriedades-tela" href="{% url 'tela_config' tela.pk %}?voltar=editor"><svg class="ic"><use href="#i-ajustes"/></svg>Propriedades da tela</a>
+  <span class="espaco"></span>
+  <button class="btn icone" id="desfazer" type="button" title="Desfazer (Ctrl+Z)"><svg class="ic"><use href="#i-desfazer"/></svg></button>
+  <span id="estado-salvo">Salvo</span>
+  <button class="btn primario" id="salvar" type="button" title="Ctrl+S"><svg class="ic"><use href="#i-salvar"/></svg>Salvar</button>
+  <a class="btn executar" id="executar" href="{% url 'executar' projeto.pk %}#{{ tela.nome|urlencode }}"><svg class="ic"><use href="#i-executar"/></svg>Executar</a>
+  <a class="btn fantasma" id="ajuda" href="{% url 'ajuda' %}#quadros" target="_blank" rel="noopener" title="Ajuda (F1)"><svg class="ic"><use href="#i-ajuda"/></svg>Ajuda</a>
+</div>
+<div class="ed-corpo">
+  <aside class="ed-paleta">
+    <div class="painel-titulo">Modelos</div>
+    <div id="modelos"></div>
+    <dl class="atalhos">
+      <dt>Arraste a divisória</dt><dd>muda o tamanho</dd>
+      <dt><kbd>Del</kbd></dt><dd>remove o quadro</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>desfaz</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>salva</dd>
+    </dl>
+  </aside>
+  <div class="qd-area"><div id="qd-palco"></div></div>
+  <aside class="ed-props" id="props"></aside>
+</div>
+{{ dados|json_script:"dados" }}
+<script>window.IMAGENS_BASE = '{{ base_imagens|escapejs }}'; window.CSRF = '{{ csrf_token }}';</script>
+<script src="{% estatico 'widgets.js' %}"></script>
+<script src="{% estatico 'editor/appbrowser.js' %}"></script>
+<script src="{% estatico 'editor/script.js' %}"></script>
+<script src="{% estatico 'editor/quadros.js' %}"></script>
+</body>
+</html>

@@ -164,13 +164,30 @@ class Aplicacao:
         objeto = self.GetObject(tag)
         objeto.Value = valor2 if objeto.Value == valor1 else valor1
 
-    def OpenScreen(self, tela, Arg=None):
+    def OpenScreen(self, tela, Arg=None, Frame=None):
+        """Frame: quadro onde abrir ("" ou None = o proprio quadro; "_tudo" = a janela inteira)."""
         ctx = _contexto()
         if not ctx.viewer:
             raise ErroScript("OpenScreen so pode ser usado em scripts de tela ou de item.")
         if tela not in ctx.motor.scripts.telas:
             raise ErroScript(f"Tela nao encontrada: {tela}")
-        ctx.comandos.append({"abrir": tela, "arg": _simples(Arg)})
+        quadro = str(Frame or "")
+        if quadro and quadro != "_tudo" and quadro not in ctx.motor.scripts.quadros:
+            raise ErroScript(f"Quadro nao encontrado: {quadro}")
+        comando = {"abrir": tela, "arg": _simples(Arg)}
+        if quadro:
+            comando["quadro"] = quadro
+        ctx.comandos.append(comando)
+
+    def GetFrame(self, nome=""):
+        """Quadro de uma tela dividida: Application.GetFrame("Meio").OpenScreen("Tela", Arg)"""
+        ctx = _contexto()
+        if not ctx.viewer:
+            raise ErroScript("GetFrame so pode ser usado em scripts de tela ou de item.")
+        nome = str(nome or "")
+        if nome and nome != "_tudo" and nome not in ctx.motor.scripts.quadros:
+            raise ErroScript(f"Quadro nao encontrado: {nome}")
+        return ObjetoQuadro(nome)
 
     def ShowPopup(self, tela, Objeto=None):
         """Abre a tela como janela (popup). Objeto: item de classe cujas propriedades a janela usa (@prop)."""
@@ -233,6 +250,27 @@ class Aplicacao:
     def GetComputerName(self):
         import socket
         return socket.gethostname()
+
+
+class ObjetoQuadro:
+    """Quadro de uma tela dividida: .Name e .OpenScreen(tela, Arg)"""
+
+    def __init__(self, nome):
+        self.Name = nome
+
+    def OpenScreen(self, tela, Arg=None):
+        Application.OpenScreen(tela, Arg, self.Name)
+
+    def __repr__(self):
+        return f"<Quadro {self.Name or 'atual'}>"
+
+
+def _nomes_quadros(no):
+    if "partes" in no:
+        for parte in no["partes"]:
+            yield from _nomes_quadros(parte)
+    elif no.get("nome"):
+        yield no["nome"]
 
 
 class _Tags:
@@ -386,6 +424,7 @@ class Scripts:
         self._parar = threading.Event()
         self._codigos = {}
         self.telas = {t["nome"]: t for t in projeto.get("telas", [])}
+        self.quadros = {n for t in self.telas.values() if t.get("quadros") for n in _nomes_quadros(t["quadros"]["raiz"])}
         self.tags_com_script = {}
         for tag in projeto.get("tags", []):
             scripts = {e: c for e, c in (tag.get("scripts") or {}).items() if e in EVENTOS_TAG and c.strip()}

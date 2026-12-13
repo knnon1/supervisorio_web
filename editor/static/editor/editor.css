@@ -646,3 +646,42 @@ pre.exemplo { position: relative; background: var(--campo); border: 1px solid va
   border-radius: var(--raio); font-size: 13px; }
 .etiqueta.sit-nova { color: var(--verde-claro); border-color: #25503a; background: #15241c; }
 .etiqueta.sit-existe, .etiqueta.sit-endereco { color: #f0c96a; border-color: #5c4c1d; background: #282314; }
+
+/* ------------------------------------------------------------ editor de telas divididas em quadros */
+.qd-area { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 28px; background: var(--area);
+  background-image: radial-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px); background-size: 20px 20px; container-type: size; }
+#qd-palco { display: flex; aspect-ratio: 16 / 9; width: min(100cqw, 100cqh * 16 / 9); box-shadow: 0 0 0 1px #3a4350, 0 12px 40px rgba(0, 0, 0, .55); }
+.qd-divisao { display: flex; min-width: 0; min-height: 0; }
+.qd-divisao.linhas { flex-direction: column; }
+.qd-quadro { position: relative; overflow: hidden; min-width: 0; min-height: 0; cursor: pointer; outline: none; }
+.qd-quadro::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.qd-quadro:hover::after { box-shadow: inset 0 0 0 1px var(--ambar-borda); }
+.qd-quadro:focus-visible::after { box-shadow: inset 0 0 0 2px var(--ambar-claro); }
+.qd-quadro.sel::after { box-shadow: inset 0 0 0 2px var(--ambar); background: rgba(233, 162, 59, .06); }
+.qd-mini { position: absolute; transform-origin: 0 0; overflow: hidden; pointer-events: none; }
+.qd-vazio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 10px;
+  background: var(--painel); color: var(--suave); font-size: 13px; }
+.qd-selo { position: absolute; right: 6px; top: 6px; z-index: 1; display: inline-flex; gap: 7px; max-width: calc(100% - 12px); padding: 1px 8px;
+  border-radius: 4px; background: rgba(14, 17, 20, .86); color: var(--suave); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+.qd-selo b { color: var(--texto); font-weight: 600; }
+.qd-quadro.sel .qd-selo { background: var(--ambar); color: #4a3208; }
+.qd-quadro.sel .qd-selo b { color: #1c1407; }
+/* area de pega maior que a linha, para divisorias finas (ou de 0 px) */
+.qd-divisoria { position: relative; z-index: 2; touch-action: none; }
+.qd-divisoria::before { content: ""; position: absolute; inset: -4px; }
+.qd-divisao.linhas > .qd-divisoria { cursor: row-resize; }
+.qd-divisao.colunas > .qd-divisoria { cursor: col-resize; }
+.qd-divisoria:hover::before, .qd-divisoria.ativa::before { background: rgba(233, 162, 59, .55); }
+#modelos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; }
+#modelos button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 6px; cursor: pointer;
+  background: var(--painel2); color: #c6cdd6; border: 1px solid var(--linha); border-radius: 6px; font: 500 11px/1.2 var(--ui); }
+#modelos button:hover { border-color: var(--ambar-borda); color: var(--texto); }
+#modelos .qd-m { display: flex; gap: 2px; min-width: 0; min-height: 0; }
+#modelos .qd-m.linhas { flex-direction: column; }
+#modelos button > .qd-m { width: 56px; height: 34px; }
+#modelos .qd-m.folha { background: #55606e; border-radius: 1px; }
+#modelos button:hover .qd-m.folha { background: var(--ambar); }
+.ed-quadros .atalhos { grid-template-columns: 1fr; gap: 1px; }
+.ed-quadros .atalhos dd { margin-bottom: 6px; }
+.qd-acoes { display: flex; flex-direction: column; gap: 6px; }
+.qd-acoes .btn { justify-content: flex-start; }

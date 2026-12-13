@@ -27,6 +27,7 @@ urlpatterns = [
     path("tag/<int:pk>/excluir/", views.tag_excluir, name="tag_excluir"),
 
     path("projeto/<int:projeto_pk>/tela/nova/", views.tela_nova, name="tela_nova"),
+    path("projeto/<int:projeto_pk>/quadro/novo/", views.quadro_novo, name="quadro_novo"),
     path("tela/<int:pk>/config/", views.tela_config, name="tela_config"),
     path("tela/<int:pk>/editor/", views.tela_editor, name="tela_editor"),
     path("ajuda/", views.ajuda, name="ajuda"),

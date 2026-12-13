@@ -32,6 +32,7 @@ Tudo funciona **offline**: não usa CDN, fontes nem serviços externos.
   - o servidor confere o nível antes de escrever no CLP
 - **Histórico em PostgreSQL** (opcional) para os gráficos de tendência.
 - **Importar e exportar tags**: lê listas do Studio 5000, RSLogix 500, TIA Portal e STEP 7, e direto de CLPs Logix.
+- **Tela dividida em quadros**: cabeçalho, menu, área principal e rodapé, cada um com sua tela.
 - **Importar e exportar telas** (`.svtela`) e o projeto inteiro (`.svbase`).
 - **Ajuda embutida** (tecla F1): dicionário de itens, classes, comandos de script, usuários e solução de problemas.
 

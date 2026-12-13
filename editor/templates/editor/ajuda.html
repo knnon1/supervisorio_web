@@ -189,9 +189,30 @@ pulso:2             liga/desliga a cada 2 s</pre>
     <p>Nome, tamanho (largura × altura), cor e imagem de fundo, ordem no menu, <b>nível de acesso</b> e se a tela é <b>janela de uma classe</b>
       (popup). A tela inicial do projeto é escolhida em <i>Configurações</i>. No supervisório a tela é escalada para caber na janela do navegador.</p>
   </article>
+  <article class="verbete" id="quadros" data-chaves="quadro quadros frame dividir divisao separar tela cabecalho rodape menu lateral getframe">
+    <h3>Tela dividida em quadros</h3>
+    <p>Divide a janela em partes e mostra uma tela em cada uma. Serve para manter cabeçalho e rodapé fixos e trocar só o meio.</p>
+    <ol>
+      <li>Crie as telas comuns que vão aparecer. Faça cada uma no formato do espaço dela: um cabeçalho pode ter 1600 × 100 px.</li>
+      <li>Na seção Telas, clique em <b>Nova divisão em quadros</b> e escolha um modelo.</li>
+      <li>Clique em cada quadro e escolha a <b>Tela</b>. Arraste as divisórias para mudar o tamanho, ou digite a porcentagem.</li>
+      <li>Para abrir o supervisório já dividido, escolha essa tela como inicial em <i>Configurações</i>.</li>
+    </ol>
+    <table class="tabela-ajuda">
+      <tr><td><b>Manter proporção</b></td><td>a tela aparece inteira, com sobra dos lados se o formato for diferente</td></tr>
+      <tr><td><b>Preencher o quadro</b></td><td>estica a tela até ocupar tudo</td></tr>
+      <tr><td><b>Tamanho original</b></td><td>não muda o tamanho; mostra barras de rolagem se não couber</td></tr>
+    </table>
+    <p>No item <b>Navegação</b>, <b>Abrir no quadro</b> diz onde a tela de destino aparece: no quadro do próprio botão, em outro
+      quadro pelo nome ou na janela inteira. Por script:</p>
+    <pre>Application.GetFrame("Meio").OpenScreen("Motores", "Bomba 1")
+Application.GetFrame("_tudo").OpenScreen("Motores")   # janela inteira</pre>
+    <p>Um quadro com tela acima do nível do usuário mostra o botão Entrar e abre sozinho depois do login. Uma tela dividida não
+      pode ser usada dentro de um quadro: para mais partes, divida o próprio quadro.</p>
+  </article>
   <article class="verbete" id="exportar-tela" data-chaves="svtela exportar importar tela outro projeto">
     <h3>Exportar e importar telas (.svtela)</h3>
-    <p>Leva uma tela para outro projeto com as imagens, as classes que ela usa e as janelas dessas classes. As tags precisam
+    <p>Leva uma tela para outro projeto com as imagens, as classes que ela usa e as janelas dessas classes. Uma tela dividida leva também as telas dos quadros. As tags precisam
       existir no destino com o mesmo nome (a importação avisa quais faltam). Exemplos prontos na pasta <code>exemplos/</code>.</p>
   </article>
   <article class="verbete" id="imagens" data-chaves="imagem png svg jpg importar fundo">

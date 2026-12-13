@@ -314,10 +314,11 @@
 
   TIPOS.navegacao = {
     nome: 'Navegação', icone: '→',
-    padrao: { w: 150, h: 44, modo: 'trocar', tela: '', texto: 'Abrir tela', cor: '#30363d', cor_texto: '#e6edf3', tamanho: 16 },
+    padrao: { w: 150, h: 44, modo: 'trocar', tela: '', quadro: '', texto: 'Abrir tela', cor: '#30363d', cor_texto: '#e6edf3', tamanho: 16 },
     props: [
       { c: 'modo', r: 'Ação', t: 'select', ops: [['trocar', 'Trocar de tela'], ['janela', 'Abrir como janela (popup)'], ['fechar', 'Fechar esta janela']] },
       { c: 'tela', r: 'Tela de destino', t: 'tela' },
+      { c: 'quadro', r: 'Abrir no quadro', t: 'quadro' },
       { c: 'texto', r: 'Texto', t: 'texto' },
       { c: 'tamanho', r: 'Tamanho da fonte', t: 'numero' },
       { c: 'cor', r: 'Cor', t: 'cor' },
@@ -326,7 +327,7 @@
     criar: function (item, ctx) {
       var b = el('button', ESTILO_BOTAO + 'background:' + item.cor + ';color:' + item.cor_texto + ';font:600 ' + item.tamanho + 'px ' + FONTE + ';', item.texto);
       b.type = 'button';
-      if (ctx && (item.tela || item.modo === 'fechar')) b.addEventListener('click', function () { ctx.navegar(item.tela, item.modo); });
+      if (ctx && (item.tela || item.modo === 'fechar')) b.addEventListener('click', function () { ctx.navegar(item.tela, item.modo, item.quadro); });
       return b;
     },
     atualizar: function () {}
@@ -805,6 +806,15 @@
       palco.style.backgroundSize = ajustes[tela.fundo_ajuste] || 'cover';
       palco.style.backgroundRepeat = 'no-repeat';
       palco.style.backgroundPosition = 'center';
+    },
+    /* tela dentro de um espaco (quadro ou janela): {sx, sy, x, y} */
+    encaixar: function (largura, altura, espacoL, espacoA, ajuste) {
+      var sx = espacoL / largura, sy = espacoA / altura;
+      if (ajuste === 'original') sx = sy = 1;
+      else if (ajuste !== 'esticar') sx = sy = Math.min(sx, sy);
+      if (!isFinite(sx) || sx <= 0) sx = 1;
+      if (!isFinite(sy) || sy <= 0) sy = 1;
+      return { sx: sx, sy: sy, x: Math.max(0, (espacoL - largura * sx) / 2), y: Math.max(0, (espacoA - altura * sy) / 2) };
     },
     novo: function (tipo) {
       var item = JSON.parse(JSON.stringify(TIPOS[tipo].padrao));

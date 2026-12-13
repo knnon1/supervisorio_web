@@ -19,6 +19,7 @@ from nucleo.motor import Motor
 from nucleo.scripts import (EVENTOS_PROJETO, EVENTOS_TAG, EVENTOS_TELA, PREFIXOS_ITEM, eventos_do_item,
                             verificar)
 
+from . import quadros as modulo_quadros
 from .models import TIPOS_BANCO, TIPOS_CONEXAO, TIPOS_DADO, BancoDados, Classe, Conexao, Imagem, Projeto, Tag, Tela, Usuario
 
 VERSAO = 1
@@ -55,6 +56,16 @@ def limpar_scripts(scripts, eventos, onde=""):
             raise ErroProjeto(f"{onde}script {evento}, linha {problema[0]}: erro de sintaxe ({problema[1]}).")
         limpos[evento] = codigo
     return limpos
+
+
+def limpar_quadros(dados):
+    """None = tela comum; senao, a divisao em quadros validada."""
+    if dados is None:
+        return None
+    try:
+        return modulo_quadros.limpar(dados)
+    except ValueError as exc:
+        raise ErroProjeto(str(exc))
 
 
 def limpar_itens(itens):
@@ -135,8 +146,10 @@ def renomear_referencia(projeto, chave, antigo, novo):
         if chave == "classe" and tela.classe == antigo:
             tela.classe = novo
             alterou = True
+        if chave == "tela" and tela.quadros and modulo_quadros.renomear_tela(tela.quadros, antigo, novo):
+            alterou = True
         if alterou:
-            tela.save(update_fields=["itens", "classe"])
+            tela.save(update_fields=["itens", "classe", "quadros"])
     if chave == "tela":
         projeto.classes.filter(janela=antigo).update(janela=novo)
 
@@ -333,7 +346,7 @@ def compilar(projeto):
         "telas": [
             {"nome": t.nome, "largura": t.largura, "altura": t.altura, "fundo": t.fundo, "itens": t.itens,
              "fundo_imagem": t.fundo_imagem, "fundo_ajuste": t.fundo_ajuste, "scripts": t.scripts or {},
-             "classe": t.classe, "nivel": t.nivel}
+             "classe": t.classe, "nivel": t.nivel, "quadros": t.quadros}
             for t in projeto.telas.all()
         ],
         "classes": [c.como_dict() for c in projeto.classes.all()],
@@ -371,6 +384,25 @@ def pendencias(projeto):
             destino = item.get("tela")
             if item.get("tipo") == "navegacao" and destino and destino not in nomes_telas:
                 avisos.append(f"Tela '{tela.nome}': botao aponta para a tela inexistente '{destino}'.")
+    telas = list(projeto.telas.all())
+    divididas = {t.nome for t in telas if t.quadros}
+    janelas_classe = {t.nome for t in telas if t.classe}
+    nomes_quadros = {f["nome"] for t in telas for f in modulo_quadros.folhas(t.quadros)}
+    for tela in telas:
+        for folha in modulo_quadros.folhas(tela.quadros):
+            onde, destino = f"Tela '{tela.nome}': quadro {folha['nome']}", folha["tela"]
+            if not destino:
+                avisos.append(f"{onde} está sem tela.")
+            elif destino not in nomes_telas:
+                avisos.append(f"{onde} usa a tela inexistente '{destino}'.")
+            elif destino in divididas:
+                avisos.append(f"{onde} usa '{destino}', que também é dividida em quadros. Escolha uma tela comum.")
+            elif destino in janelas_classe:
+                avisos.append(f"{onde} usa '{destino}', que é janela de uma classe.")
+        for item in tela.itens:
+            alvo = item.get("quadro") if item.get("tipo") == "navegacao" else None
+            if alvo and alvo != "_tudo" and alvo not in nomes_quadros:
+                avisos.append(f"Tela '{tela.nome}': item {item.get('nome')} abre no quadro inexistente '{alvo}'.")
     nomes_imagens = set(projeto.imagens.values_list("nome", flat=True))
     for tela in projeto.telas.all():
         if tela.fundo_imagem and tela.fundo_imagem not in nomes_imagens:
@@ -504,7 +536,8 @@ def exportar_base(projeto):
         "telas": [
             {"nome": t.nome, "largura": t.largura, "altura": t.altura, "fundo": t.fundo,
              "ordem": t.ordem, "itens": t.itens, "scripts": t.scripts or {},
-             "fundo_imagem": t.fundo_imagem, "fundo_ajuste": t.fundo_ajuste, "classe": t.classe, "nivel": t.nivel}
+             "fundo_imagem": t.fundo_imagem, "fundo_ajuste": t.fundo_ajuste, "classe": t.classe, "nivel": t.nivel,
+             "quadros": t.quadros}
             for t in projeto.telas.all()
         ],
         "classes": [c.como_dict() for c in projeto.classes.all()],
@@ -621,7 +654,7 @@ def importar_base(conteudo):
                     scripts=limpar_scripts(t.get("scripts"), EVENTOS_TELA, f"Tela {t['nome']}: "),
                     fundo_imagem=str(t.get("fundo_imagem") or "")[:100],
                     fundo_ajuste=str(t.get("fundo_ajuste") or "cobrir"), classe=str(t.get("classe") or "")[:40],
-                    nivel=nivel_valido(t.get("nivel")))
+                    nivel=nivel_valido(t.get("nivel")), quadros=limpar_quadros(t.get("quadros")))
                 tela.full_clean(exclude=["projeto"])
                 tela.save()
             inicial = info.get("tela_inicial")
@@ -644,16 +677,20 @@ EXTENSAO_TELA = ".svtela"
 
 def exportar_tela(tela):
     projeto = tela.projeto
-    usadas = {tela.fundo_imagem} if tela.fundo_imagem else set()
-    tags = set()
-    nomes_classes = set()
-    for item in tela.itens:
-        usadas.update(item[c] for c in CAMPOS_IMAGEM if item.get(c))
-        tags.update(tags_do_item(item))
-        if item.get("tipo") == "objeto":
-            nomes_classes.add(item.get("classe"))
+    # tela dividida em quadros leva junto as telas mostradas neles
+    partes = list(projeto.telas.filter(nome__in=modulo_quadros.telas_usadas(tela.quadros), quadros__isnull=True))
+    usadas, tags, nomes_classes = set(), set(), set()
+    for origem in [tela] + partes:
+        if origem.fundo_imagem:
+            usadas.add(origem.fundo_imagem)
+        for item in origem.itens:
+            usadas.update(item[c] for c in CAMPOS_IMAGEM if item.get(c))
+            tags.update(tags_do_item(item))
+            if item.get("tipo") == "objeto":
+                nomes_classes.add(item.get("classe"))
     classes = list(projeto.classes.filter(nome__in=nomes_classes))
-    janelas = list(projeto.telas.filter(nome__in=[c.janela for c in classes if c.janela]).exclude(pk=tela.pk))
+    janelas = list(projeto.telas.filter(nome__in=[c.janela for c in classes if c.janela])
+                   .exclude(pk__in=[tela.pk] + [p.pk for p in partes]))
     for janela in janelas:
         for item in janela.itens:
             usadas.update(item[c] for c in CAMPOS_IMAGEM if item.get(c))
@@ -670,10 +707,11 @@ def exportar_tela(tela):
         "origem": projeto.nome,
         "tela": {"nome": tela.nome, "largura": tela.largura, "altura": tela.altura, "fundo": tela.fundo,
                  "fundo_imagem": tela.fundo_imagem, "fundo_ajuste": tela.fundo_ajuste,
-                 "itens": tela.itens, "scripts": tela.scripts or {}, "classe": tela.classe, "nivel": tela.nivel},
+                 "itens": tela.itens, "scripts": tela.scripts or {}, "classe": tela.classe, "nivel": tela.nivel,
+                 "quadros": tela.quadros},
         "janelas": [{"nome": j.nome, "largura": j.largura, "altura": j.altura, "fundo": j.fundo,
                      "fundo_imagem": j.fundo_imagem, "fundo_ajuste": j.fundo_ajuste, "itens": j.itens,
-                     "scripts": j.scripts or {}, "classe": j.classe, "nivel": j.nivel} for j in janelas],
+                     "scripts": j.scripts or {}, "classe": j.classe, "nivel": j.nivel} for j in partes + janelas],
         "classes": [c.como_dict() for c in classes],
         "imagens": [{"nome": i.nome, "dados": base64.b64encode(bytes(i.dados)).decode("ascii")}
                     for i in projeto.imagens.filter(nome__in=usadas)],
@@ -739,14 +777,17 @@ def importar_tela(projeto, conteudo):
                         fundo_imagem=str(t.get("fundo_imagem") or "")[:100],
                         fundo_ajuste=str(t.get("fundo_ajuste") or "cobrir"), classe=str(t.get("classe") or "")[:40],
                         ordem=projeto.telas.count() + 1, itens=limpar_itens(t.get("itens") or []),
-                        scripts=limpar_scripts(t.get("scripts"), EVENTOS_TELA, "Tela: "), nivel=nivel_valido(t.get("nivel")))
+                        scripts=limpar_scripts(t.get("scripts"), EVENTOS_TELA, "Tela: "), nivel=nivel_valido(t.get("nivel")),
+                        quadros=limpar_quadros(t.get("quadros")))
             tela.full_clean(exclude=["projeto"])
             tela.save()
-            # janelas (popups) das classes usadas pela tela
+            telas_dos_quadros = set(modulo_quadros.telas_usadas(tela.quadros))
+            # telas dos quadros e janelas (popups) das classes usadas pela tela
             for j in dados.get("janelas", []):
                 if projeto.telas.filter(nome=j.get("nome")).exists():
                     if j.get("nome") != tela.nome:
-                        avisos.append(f"A janela '{j.get('nome')}' ja existia no projeto e foi mantida.")
+                        avisos.append(f"A {'tela' if j.get('nome') in telas_dos_quadros else 'janela'} '{j.get('nome')}' "
+                                      "ja existia no projeto e foi mantida.")
                     continue
                 janela = Tela(projeto=projeto, nome=str(j["nome"])[:60], largura=int(j.get("largura") or 400),
                               altura=int(j.get("altura") or 300), fundo=str(j.get("fundo") or "#15191e"),
@@ -757,18 +798,21 @@ def importar_tela(projeto, conteudo):
                               nivel=nivel_valido(j.get("nivel")))
                 janela.full_clean(exclude=["projeto"])
                 janela.save()
-                avisos.append(f"Janela '{janela.nome}' importada junto com a tela.")
+                avisos.append(f"{'Tela' if janela.nome in telas_dos_quadros else 'Janela'} '{janela.nome}' importada junto com a tela.")
     except ErroProjeto:
         raise
     except Exception as exc:
         raise ErroProjeto(f"Arquivo de tela corrompido ou incompleto ({exc}).")
     nomes_tags = set(projeto.tags.values_list("nome", flat=True))
-    faltando = sorted({t for i in tela.itens for t in tags_do_item(i) if t not in nomes_tags})
+    itens_usados = list(tela.itens)
+    for parte in projeto.telas.filter(nome__in=telas_dos_quadros):
+        itens_usados += parte.itens
+    faltando = sorted({t for i in itens_usados for t in tags_do_item(i) if t not in nomes_tags})
     if faltando:
         avisos.append("Tags usadas pela tela que nao existem neste projeto: " + ", ".join(faltando)
                       + ". Crie-as com o mesmo nome ou troque a tag dos itens.")
     nomes_telas = set(projeto.telas.values_list("nome", flat=True))
-    destinos = sorted({i["tela"] for i in tela.itens if i.get("tela") and i["tela"] not in nomes_telas})
+    destinos = sorted({i["tela"] for i in itens_usados if i.get("tela") and i["tela"] not in nomes_telas})
     if destinos:
         avisos.append("Botoes de navegacao apontam para telas que nao existem aqui: " + ", ".join(destinos) + ".")
     return tela, avisos

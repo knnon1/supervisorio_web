@@ -94,17 +94,18 @@
       <input type="file" name="arquivos" id="arquivos-tela" multiple accept=".svtela,application/json" hidden>
       <label class="btn mini" for="arquivos-tela" title="Importa telas exportadas (.svtela) de outro projeto"><svg class="ic"><use href="#i-subir"/></svg>Importar tela</label>
     </form>
+    <a class="btn mini" href="{% url 'quadro_novo' projeto.pk %}" title="Divide a janela em partes, com uma tela em cada uma"><svg class="ic"><use href="#i-quadros"/></svg>Nova divisão em quadros</a>
     <a class="btn mini primario" href="{% url 'tela_nova' projeto.pk %}"><svg class="ic"><use href="#i-mais"/></svg>Nova tela</a></header>
   {% if telas %}
   <table class="lista">
     <tr><th>Nome</th><th>Tamanho</th><th>Itens</th><th></th></tr>
     {% for t in telas %}
     <tr>
-      <td><b>{{ t.nome }}</b>{% if projeto.tela_inicial_id == t.pk %} <span class="etiqueta">inicial</span>{% endif %}{% if t.nivel %} <span class="nivel-selo n{{ t.nivel }}" title="Nível mínimo para abrir"><svg class="ic"><use href="#i-cadeado"/></svg>{{ t.nivel }}</span>{% endif %}{% if t.classe %} <span class="etiqueta prop-numero" title="Abre como janela (popup) de um objeto">janela de {{ t.classe }}</span>{% endif %}</td>
-      <td>{{ t.largura }} × {{ t.altura }}</td>
-      <td>{{ t.itens|length }}</td>
+      <td><b>{{ t.nome }}</b>{% if projeto.tela_inicial_id == t.pk %} <span class="etiqueta">inicial</span>{% endif %}{% if t.nivel %} <span class="nivel-selo n{{ t.nivel }}" title="Nível mínimo para abrir"><svg class="ic"><use href="#i-cadeado"/></svg>{{ t.nivel }}</span>{% endif %}{% if t.classe %} <span class="etiqueta prop-numero" title="Abre como janela (popup) de um objeto">janela de {{ t.classe }}</span>{% endif %}{% if t.partes %}<br><small>{% for f in t.partes %}{{ f.nome }}: {{ f.tela|default:"(sem tela)" }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td>
+      <td>{% if t.partes %}janela inteira{% else %}{{ t.largura }} × {{ t.altura }}{% endif %}</td>
+      <td>{% if t.partes %}{{ t.partes|length }} quadro{{ t.partes|length|pluralize }}{% else %}{{ t.itens|length }}{% endif %}</td>
       <td class="acoes">
-        <a class="btn mini azul" href="{% url 'tela_editor' t.pk %}">Editar tela</a>
+        <a class="btn mini azul" href="{% url 'tela_editor' t.pk %}">{% if t.partes %}Editar quadros{% else %}Editar tela{% endif %}</a>
         <a class="btn mini" href="{% url 'tela_config' t.pk %}">Propriedades</a>
         <form class="inline" method="post" action="{% url 'tela_duplicar' t.pk %}">{% csrf_token %}<button class="btn mini" type="submit">Duplicar</button></form>
         <a class="btn mini" href="{% url 'tela_exportar' t.pk %}" title="Salva a tela (com as imagens usadas) em um arquivo .svtela"><svg class="ic"><use href="#i-baixar"/></svg>Exportar</a>

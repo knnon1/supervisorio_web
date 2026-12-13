@@ -210,6 +210,17 @@ class TelaForm(_FormUnicoNoProjeto):
         return self.cleaned_data.get("fundo_ajuste") or "cobrir"
 
 
+class QuadroForm(_FormUnicoNoProjeto):
+    """Tela dividida em quadros: ocupa a janela inteira, entao nao tem tamanho proprio."""
+    class Meta:
+        model = Tela
+        fields = ["nome", "fundo", "ordem", "nivel"]
+        labels = {"fundo": "cor das divisórias"}
+        help_texts = {"fundo": "Aparece nas divisórias e nas sobras em volta das telas.",
+                      "nivel": "Nível mínimo para abrir esta divisão. Cada tela mostrada nos quadros continua valendo com o nível dela."}
+        widgets = {"fundo": forms.TextInput(attrs={"type": "color"})}
+
+
 class ImportarForm(forms.Form):
     arquivo = forms.FileField(label="Arquivo base (.svbase)")
 
@@ -240,7 +251,7 @@ class ClasseForm(_FormUnicoNoProjeto):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        nomes = list(self.projeto.telas.values_list("nome", flat=True))
+        nomes = list(self.projeto.telas.filter(quadros__isnull=True).values_list("nome", flat=True))
         if self.instance.janela and self.instance.janela not in nomes:
             nomes.append(self.instance.janela)
         self.fields["janela"].widget = forms.Select(choices=[("", "(nenhuma)")] + [(n, n) for n in nomes])

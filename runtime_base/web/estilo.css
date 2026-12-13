@@ -107,3 +107,21 @@ body.runtime {
 .rt-login-botoes .rt-login-entrar { background: #e9a23b; border-color: #e9a23b; color: #1c1407; font-weight: 600; }
 .rt-login-botoes button:disabled { opacity: .6; cursor: wait; }
 .rt-login-botoes [hidden] { display: none; }
+
+/* ------------------------------------------------------------ tela dividida em quadros */
+#palco[hidden], .rt-quadro-palco[hidden] { display: none; }
+.rt-quadros { position: absolute; inset: 0; display: flex; }
+.rt-quadros > * { flex: 1 1 0; }
+.rt-divisao { display: flex; min-width: 0; min-height: 0; }
+.rt-divisao.linhas { flex-direction: column; }
+.rt-quadro { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+.rt-quadro.rola { overflow: auto; }
+.rt-quadro-palco { position: absolute; transform-origin: 0 0; overflow: hidden; }
+.rt-divisoria.movel { touch-action: none; transition: background .12s; }
+.rt-divisao.linhas > .rt-divisoria.movel { cursor: row-resize; }
+.rt-divisao.colunas > .rt-divisoria.movel { cursor: col-resize; }
+.rt-divisoria.movel:hover, .rt-divisoria.movel:active { background: rgba(233, 162, 59, .65); }
+.rt-quadro-recado { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+  padding: 8px 14px; text-align: center; color: #9da7b3; background: #0d1117; font-size: 13px; }
+.rt-quadro-recado button { height: 30px; padding: 0 16px; border: 0; border-radius: 6px; background: #e9a23b; color: #1c1407;
+  font: 600 13px "Segoe UI", system-ui, sans-serif; cursor: pointer; }

@@ -7,9 +7,12 @@
   var CICLO_MS = 500;
   var projeto = null;
   var originais = {};      // nome da tela -> JSON original (scripts podem alterar a copia em uso)
-  var telaAtual = null;
-  var visita = 0;          // cada abertura de tela zera as alteracoes feitas por script
-  var itens = [];          // [{item, caixa, el}]
+  var telaAtual = null;    // tela aberta (a tela comum ou a tela dividida em quadros)
+  var contador = 0;        // cada abertura de tela ganha um numero: zera as alteracoes feitas por script
+  /* painel = lugar onde uma tela esta aberta: {nome, tela, visita, itens: [{item, caixa, el, ctx}], area, palco, ajuste}.
+   * Tela comum: um painel sem nome, na area toda. Tela dividida: um painel por quadro. */
+  var paineis = [];
+  var divisao = null;      // tela dividida em quadros aberta: {tela, visita, itens: [], raiz}
   var ultimoEstado = null;
   var ultimoErroScript = null;
   var palco = document.getElementById('palco');
@@ -117,6 +120,7 @@
     usuarioAtual = u && u.usuario ? u : ANONIMO;
     desenharUsuario();
     atualizarBloqueios();
+    revisarQuadros();
   }
 
   var botaoUsuario = null, menuUsuario = null;
@@ -172,10 +176,12 @@
   }
   var COMANDOS = { botao: 1, entrada: 1, navegacao: 1, objeto: 1 };
   function atualizarBloqueios() {
-    itens.forEach(function (par) { if (COMANDOS[par.item.tipo] || nivelDe(par.item)) aplicarBloqueio(par); });
+    paineis.forEach(function (p) {
+      p.itens.forEach(function (par) { if (COMANDOS[par.item.tipo] || nivelDe(par.item)) aplicarBloqueio(par); });
+    });
     if (janela) {
       var nj = nivelDe(janela.tela);
-      janela.pares.forEach(function (par) { if (COMANDOS[par.item.tipo] || nivelDe(par.item)) aplicarBloqueio(par, nj); });
+      janela.itens.forEach(function (par) { if (COMANDOS[par.item.tipo] || nivelDe(par.item)) aplicarBloqueio(par, nj); });
     }
     Array.prototype.forEach.call(abas.children, function (b) {
       var t = projeto && projeto.telas.filter(function (x) { return x.nome === b.dataset.tela; })[0];
@@ -192,44 +198,45 @@
   // ------------------------------------------------------------- scripts
   function temEvento(lista, evento) { return !!lista && lista.indexOf(evento) >= 0; }
 
-  /* alvo = janela (popup) de onde veio o evento; sem alvo = tela principal */
+  /* alvo = de onde veio o evento: painel, janela (popup) ou a propria tela dividida */
+  function idSessao(alvo) { return sessao + (alvo.popup ? '#janela' : alvo.nome ? '#' + alvo.nome : ''); }
   function disparar(item, evento, args, alvo) {
-    var nomeTela = alvo ? alvo.tela.nome : telaAtual.nome;
-    var minhaVisita = alvo ? alvo.visita : visita;
+    var nomeTela = alvo.tela.nome;
+    var minhaVisita = alvo.visita;
     return fetch(API + '/evento', {
       method: 'POST', headers: cabecalhos(),
-      body: JSON.stringify({ sessao: sessao + (alvo ? '#janela' : ''), visita: minhaVisita, tela: nomeTela, item: item ? item.nome : null, evento: evento, args: args || {} })
+      body: JSON.stringify({ sessao: idSessao(alvo), visita: minhaVisita, tela: nomeTela, item: item ? item.nome : null, evento: evento, args: args || {} })
     }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) { mostrarAviso('Falha no script: ' + r.erro); return { cancelar: true }; }
       if (r.negado) { mostrarAviso(r.negado); pedirLogin(r.negado); return { cancelar: true }; }
       if (r.erro) mostrarAviso('Erro no script: ' + r.erro);
-      if (alvo ? (janela === alvo) : (minhaVisita === visita)) executarComandos(r.comandos || [], alvo);
+      if (alvo.visita === minhaVisita) executarComandos(r.comandos || [], alvo);  // so se a tela do script ainda estiver aberta
       return r;
     }).catch(function () { mostrarAviso('Sem comunicacao com o servidor.'); return { cancelar: true }; });
   }
   function executarComandos(comandos, alvo) {
     comandos.forEach(function (c) {
       if (c.mensagem !== undefined) mensagem(c.mensagem);
-      else if (c.abrir !== undefined) abrirTela(c.abrir, c.arg);
-      else if (c.popup !== undefined) abrirJanela(c.popup, c.objeto);
+      else if (c.abrir !== undefined) irPara(c.abrir, c.arg, c.quadro, alvo);
+      else if (c.popup !== undefined) abrirJanela(c.popup, c.objeto, alvo.popup ? alvo.origem : alvo);
       else if (c.fechar_janela) fecharJanela();
       else if (c.login) pedirLogin('');
       else if (c.logout) sair();
-      else if (c.item !== undefined) alterarItem(c.item, c.prop, c.valor, alvo ? alvo.pares : null);
+      else if (c.item !== undefined) alterarItem(c.item, c.prop, c.valor, alvo);
     });
   }
-  function alterarItem(nome, prop, valor, pares) {
-    (pares || itens).forEach(function (par) {
+  function alterarItem(nome, prop, valor, alvo) {
+    alvo.itens.forEach(function (par) {
       if (par.item.nome !== nome) return;
       par.item[prop] = valor;
       if (prop === 'visivel' || prop === 'habilitado') { aplicarEstadoItem(par); return; }
       posicionar(par.caixa, par.item);
-      var novo = Widgets.criar(par.item, par.ctx || ctx);
+      var novo = Widgets.criar(par.item, par.ctx);
       par.caixa.replaceChild(novo, par.el);
       par.el = novo;
       if (ultimoEstado && Widgets.usaTags(par.item)) Widgets.atualizarComValores(novo, par.item, par.valores ? par.valores(ultimoEstado.valores) : ultimoEstado.valores);
     });
-    if (!pares && janela) atualizarJanela();  // valor fixo de objeto mudou: a janela dele acompanha
+    if (!alvo.popup && janela) atualizarJanela();  // valor fixo de objeto mudou: a janela dele acompanha
   }
 
   function aplicarEstadoItem(par) {
@@ -260,14 +267,14 @@
     caixaMensagem.querySelector('button').focus();
   }
 
-  function argsMouse(ev) {
-    var r = palco.getBoundingClientRect();
-    var escala = r.width / telaAtual.largura || 1;
+  function argsMouse(ev, alvo) {
+    var r = alvo.palco.getBoundingClientRect();
+    var escalaX = r.width / alvo.tela.largura || 1, escalaY = r.height / alvo.tela.altura || 1;
     return {
       Button: ev.button === 2 ? 2 : ev.button === 1 ? 4 : 1,
       ShiftState: (ev.shiftKey ? 4 : 0) + (ev.ctrlKey ? 8 : 0),
-      MouseX: Math.round((ev.clientX - r.left) / escala),
-      MouseY: Math.round((ev.clientY - r.top) / escala)
+      MouseX: Math.round((ev.clientX - r.left) / escalaX),
+      MouseY: Math.round((ev.clientY - r.top) / escalaY)
     };
   }
 
@@ -275,26 +282,26 @@
     var item = par.item, caixa = par.caixa;
     if (temEvento(item.eventos, 'Click')) caixa.addEventListener('click', function () { disparar(item, 'Click', null, alvo); });
     if (temEvento(item.eventos, 'DblClick')) caixa.addEventListener('dblclick', function () { disparar(item, 'DblClick', null, alvo); });
-    if (temEvento(item.eventos, 'MouseDown')) caixa.addEventListener('mousedown', function (ev) { disparar(item, 'MouseDown', argsMouse(ev), alvo); });
-    if (temEvento(item.eventos, 'MouseUp')) caixa.addEventListener('mouseup', function (ev) { disparar(item, 'MouseUp', argsMouse(ev), alvo); });
+    if (temEvento(item.eventos, 'MouseDown')) caixa.addEventListener('mousedown', function (ev) { disparar(item, 'MouseDown', argsMouse(ev, alvo), alvo); });
+    if (temEvento(item.eventos, 'MouseUp')) caixa.addEventListener('mouseup', function (ev) { disparar(item, 'MouseUp', argsMouse(ev, alvo), alvo); });
     if (item.eventos && item.eventos.length) caixa.style.cursor = 'pointer';
     // objeto de classe com janela: clique abre a janela de comandos dele
-    var cls = item.tipo === 'objeto' && !alvo && Widgets.classes[item.classe];
+    var cls = item.tipo === 'objeto' && !alvo.popup && Widgets.classes[item.classe];
     if (cls && cls.janela) {
       caixa.style.cursor = 'pointer';
       caixa.title = 'Abrir ' + cls.janela;
-      caixa.addEventListener('click', function () { if (item.habilitado !== false) abrirJanela(cls.janela, item.nome); });
+      caixa.addEventListener('click', function () { if (item.habilitado !== false) abrirJanela(cls.janela, item.nome, alvo); });
     }
   }
 
   // ------------------------------------------------------------- janelas (popup)
-  var janela = null;   // {tela, visita, pares, objeto, fundo}
-  var visitaJanela = 0;
+  var janela = null;   // {popup, tela, visita, itens, palco, objeto, origem (painel do objeto), fundo}
   var CAMPOS_TAG = ['tag', 'tag2', 'tag3', 'tag4'];
   function camposTag(item) {
     return item.tipo === 'objeto' ? Object.keys(item).filter(function (k) { return k.indexOf('tag_') === 0; }) : CAMPOS_TAG;
   }
-  function parObjeto(nome) {
+  function parObjeto(nome, painel) {
+    var itens = painel ? painel.itens : [];
     for (var i = 0; i < itens.length; i++) if (itens[i].item.nome === nome && itens[i].item.tipo === 'objeto') return itens[i];
     return null;
   }
@@ -302,7 +309,7 @@
   function valoresJanela(valores) {
     if (!janela) return valores;
     var v = Object.assign({}, valores || {});
-    var obj = janela.objeto && parObjeto(janela.objeto);
+    var obj = janela.objeto && parObjeto(janela.objeto, janela.origem);
     var cls = obj && Widgets.classes[obj.item.classe];
     (janela.props || []).forEach(function (p) {
       if (!obj || !cls) { v['@' + p] = { v: null, q: 'erro' }; return; }
@@ -315,7 +322,7 @@
   function escreverJanela(tag, valor) {
     if (String(tag).charAt(0) !== '@') { escrever(tag, valor); return; }
     if (!janela || !janela.objeto) return;
-    alterarItem(janela.objeto, 'val_' + tag.slice(1), valor);   // valor fixo do objeto (nesta tela)
+    alterarItem(janela.objeto, 'val_' + tag.slice(1), valor, janela.origem);   // valor fixo do objeto (nesta tela)
   }
   var ctxJanela = {};   // herda de ctx (ligado depois que ctx existe)
   ctxJanela.escrever = escreverJanela;
@@ -325,20 +332,28 @@
       if (r && !r.cancelar && item.tag) escreverJanela(item.tag, valor);
     });
   };
+  ctxJanela.navegar = function (nome, modo, quadro) {
+    var origem = janela && janela.origem;
+    if (modo === 'fechar') fecharJanela();
+    else if (modo === 'janela') abrirJanela(nome, janela ? janela.objeto : null, origem);
+    else { fecharJanela(); irPara(nome, undefined, quadro, origem); }
+  };
   function fecharJanela() {
     if (!janela) return;
+    janela.visita = -1;
     janela.fundo.remove();
     janela = null;
     document.removeEventListener('keydown', escJanela);
   }
   function escJanela(ev) { if (ev.key === 'Escape') fecharJanela(); }
-  function abrirJanela(nome, nomeObjeto) {
+  function abrirJanela(nome, nomeObjeto, origem) {
     if (!originais[nome]) { mostrarAviso('Janela nao encontrada: ' + nome); return; }
+    if (dadosTela(nome).quadros) { abrirTela(nome); return; }   // divisao em quadros so abre na janela inteira
     var tela = JSON.parse(originais[nome]);
-    var obj = nomeObjeto ? parObjeto(nomeObjeto) : null;
+    var obj = nomeObjeto ? parObjeto(nomeObjeto, origem) : null;
     var exigido = Math.max(nivelDe(tela), obj ? nivelDe(obj.item) : 0);
     if (!permitido(exigido)) {
-      pedirLogin('A janela ' + nome + ' exige nível ' + exigido + '.', function () { abrirJanela(nome, nomeObjeto); });
+      pedirLogin('A janela ' + nome + ' exige nível ' + exigido + '.', function () { abrirJanela(nome, nomeObjeto, origem); });
       return;
     }
     fecharJanela();
@@ -383,7 +398,7 @@
     caixa.appendChild(moldura);
     fundo.appendChild(caixa);
     fundo.addEventListener('mousedown', function (ev) { if (ev.target === fundo) fecharJanela(); });
-    janela = { tela: tela, visita: ++visitaJanela, pares: [], objeto: obj ? obj.item.nome : null, props: Object.keys(props), fundo: fundo };
+    janela = { popup: true, tela: tela, visita: ++contador, itens: [], palco: palcoJ, origem: origem || null, objeto: obj ? obj.item.nome : null, props: Object.keys(props), fundo: fundo };
     tela.itens.forEach(function (item) {
       if (!Widgets.normalizar(item)) return;
       var c = document.createElement('div');
@@ -394,7 +409,7 @@
       var par = { item: item, caixa: c, el: e, ctx: ctxJanela, valores: valoresJanela };
       aplicarEstadoItem(par);
       ligarEventos(par, janela);
-      janela.pares.push(par);
+      janela.itens.push(par);
     });
     document.body.appendChild(fundo);
     document.addEventListener('keydown', escJanela);
@@ -405,7 +420,7 @@
   function atualizarJanela() {
     if (!janela) return;
     var valores = valoresJanela(ultimoEstado ? ultimoEstado.valores : {});
-    janela.pares.forEach(function (par) {
+    janela.itens.forEach(function (par) {
       if (Widgets.usaTags(par.item)) Widgets.atualizarComValores(par.el, par.item, valores);
     });
   }
@@ -432,19 +447,24 @@
         .then(function (mudou) { delete pedidosHistorico[chave]; return mudou; });
       pedidosHistorico[chave] = pedido;
       return pedido;
-    },
-    navegar: function (nome, modo) {
-      if (modo === 'fechar') fecharJanela();
-      else if (modo === 'janela') abrirJanela(nome, janela ? janela.objeto : null);
-      else { fecharJanela(); abrirTela(nome); }
-    },
-    entrada: function (item, valor) {
-      if (!temEvento(item.eventos, 'Validate')) { if (item.tag) escrever(item.tag, valor); return; }
-      disparar(item, 'Validate', { NewValue: valor }).then(function (r) {
-        if (r && !r.cancelar && item.tag) escrever(item.tag, valor);
-      });
     }
   };
+  /* contexto dos itens de um painel: navegacao e entrada dependem de onde o item esta */
+  function contextoDe(painel) {
+    var c = Object.create(ctx);
+    c.navegar = function (nome, modo, quadro) {
+      if (modo === 'fechar') fecharJanela();
+      else if (modo === 'janela') abrirJanela(nome, null, painel);
+      else { fecharJanela(); irPara(nome, undefined, quadro, painel); }
+    };
+    c.entrada = function (item, valor) {
+      if (!temEvento(item.eventos, 'Validate')) { if (item.tag) escrever(item.tag, valor); return; }
+      disparar(item, 'Validate', { NewValue: valor }, painel).then(function (r) {
+        if (r && !r.cancelar && item.tag) escrever(item.tag, valor);
+      });
+    };
+    return c;
+  }
 
   Object.setPrototypeOf(ctxJanela, ctx);
 
@@ -457,13 +477,13 @@
     if (texto && !fixo) temporizadorAviso = setTimeout(function () { aviso.hidden = true; }, 6000);
   }
 
-  function ajustarEscala() {
-    if (!telaAtual) return;
-    var escala = Math.min(area.clientWidth / telaAtual.largura, area.clientHeight / telaAtual.altura);
-    if (!isFinite(escala) || escala <= 0) escala = 1;
-    palco.style.transform = 'scale(' + escala + ')';
-    palco.style.left = Math.max(0, (area.clientWidth - telaAtual.largura * escala) / 2) + 'px';
-    palco.style.top = Math.max(0, (area.clientHeight - telaAtual.altura * escala) / 2) + 'px';
+  function ajustarEscala() { paineis.forEach(ajustarPainel); }
+  function ajustarPainel(p) {
+    if (!p.tela) return;
+    var g = Widgets.encaixar(p.tela.largura, p.tela.altura, p.area.clientWidth, p.area.clientHeight, p.ajuste);
+    p.palco.style.transform = 'scale(' + g.sx + ',' + g.sy + ')';
+    p.palco.style.left = g.x + 'px';
+    p.palco.style.top = g.y + 'px';
   }
 
   function posicionar(caixa, item) {
@@ -484,37 +504,207 @@
       pedirLogin(motivo, function () { abrirTela(pedidoNome, pedidoArg); });
       return;
     }
-    if (telaAtual && temEvento(telaAtual.eventos, 'OnHide')) disparar(null, 'OnHide');
     fecharJanela();
-    var tela = JSON.parse(originais[nome]);   // copia: alteracoes de script valem so ate sair da tela
+    fecharPaineis();
+    var tela = dadosTela(nome);
     telaAtual = tela;
-    visita++;
-    itens = [];
-    palco.innerHTML = '';
-    palco.style.width = tela.largura + 'px';
-    palco.style.height = tela.altura + 'px';
-    Widgets.fundoTela(palco, tela);
+    Array.prototype.forEach.call(abas.children, function (b) {
+      b.classList.toggle('ativa', b.dataset.tela === tela.nome);
+    });
+    abas.style.visibility = tela.quadros && tela.quadros.esconder_abas ? 'hidden' : '';
+    document.title = tela.nome + ' - ' + projeto.nome;
+    if (location.hash !== '#' + encodeURIComponent(tela.nome)) history.replaceState(null, '', '#' + encodeURIComponent(tela.nome));
+    if (tela.quadros) { abrirDivisao(tela, arg); return; }
+    palco.hidden = false;
+    var p = novoPainel('', area, palco, 'ajustar');
+    mostrarNoPainel(p, tela, arg);
+  }
+
+  /* copia da tela: alteracoes de script valem so ate sair dela */
+  function dadosTela(nome) { return JSON.parse(originais[nome]); }
+
+  function novoPainel(nome, areaDele, palcoDele, ajuste) {
+    var p = { nome: nome, area: areaDele, palco: palcoDele, ajuste: ajuste, tela: null, visita: -1, itens: [], pendente: null };
+    p.ctx = contextoDe(p);
+    paineis.push(p);
+    return p;
+  }
+  /* sai da tela do painel: avisa o script (OnHide) e ignora respostas atrasadas dela */
+  function esvaziar(p) {
+    if (p.tela && temEvento(p.tela.eventos, 'OnHide')) disparar(null, 'OnHide', null, p);
+    if (janela && janela.origem === p) fecharJanela();
+    p.visita = -1;
+    p.tela = null;
+    p.itens = [];
+    p.palco.innerHTML = '';
+  }
+  function fecharPaineis() {
+    paineis.forEach(esvaziar);
+    paineis = [];
+    if (divisao) {
+      if (temEvento(divisao.tela.eventos, 'OnHide')) disparar(null, 'OnHide', null, divisao);
+      divisao.visita = -1;
+      divisao.raiz.remove();
+      divisao = null;
+    }
+  }
+
+  function mostrarNoPainel(p, tela, arg) {
+    esvaziar(p);
+    p.tela = tela;
+    p.visita = ++contador;
+    p.area.scrollTop = p.area.scrollLeft = 0;
+    p.palco.style.width = tela.largura + 'px';
+    p.palco.style.height = tela.altura + 'px';
+    Widgets.fundoTela(p.palco, tela);
     tela.itens.forEach(function (item) {
       if (!Widgets.normalizar(item)) return;
       var caixa = document.createElement('div');
       posicionar(caixa, item);
-      var e = Widgets.criar(item, ctx);
+      var e = Widgets.criar(item, p.ctx);
       caixa.appendChild(e);
-      palco.appendChild(caixa);
-      var par = { item: item, caixa: caixa, el: e };
+      p.palco.appendChild(caixa);
+      var par = { item: item, caixa: caixa, el: e, ctx: p.ctx };
       aplicarEstadoItem(par);
-      ligarEventos(par);
-      itens.push(par);
-    });
-    Array.prototype.forEach.call(abas.children, function (b) {
-      b.classList.toggle('ativa', b.dataset.tela === tela.nome);
+      ligarEventos(par, p);
+      p.itens.push(par);
     });
     atualizarBloqueios();
-    document.title = tela.nome + ' - ' + projeto.nome;
-    if (location.hash !== '#' + encodeURIComponent(tela.nome)) history.replaceState(null, '', '#' + encodeURIComponent(tela.nome));
-    ajustarEscala();
-    if (ultimoEstado) aplicarEstado(ultimoEstado);
-    if (temEvento(tela.eventos, 'OnPreShow') || temEvento(tela.eventos, 'OnShow')) disparar(null, '_abrir', { Arg: arg === undefined ? null : arg });
+    ajustarPainel(p);
+    if (ultimoEstado) atualizarPainel(p, ultimoEstado.valores);
+    if (temEvento(tela.eventos, 'OnPreShow') || temEvento(tela.eventos, 'OnShow')) disparar(null, '_abrir', { Arg: arg === undefined ? null : arg }, p);
+  }
+
+  // ------------------------------------------------------------- telas divididas em quadros
+  function abrirDivisao(tela, arg) {
+    palco.hidden = true;
+    var q = tela.quadros, abrir = [];
+    var raiz = document.createElement('div');
+    raiz.className = 'rt-quadros';
+    raiz.style.background = tela.fundo;
+    divisao = { tela: tela, visita: ++contador, itens: [], raiz: raiz };
+    raiz.appendChild(montarNo(q.raiz, q, abrir));
+    area.appendChild(raiz);
+    abrir.forEach(function (f) { abrirNoQuadro(f.painel, f.tela); });
+    if (temEvento(tela.eventos, 'OnPreShow') || temEvento(tela.eventos, 'OnShow')) disparar(null, '_abrir', { Arg: arg === undefined ? null : arg }, divisao);
+  }
+  function montarNo(no, q, abrir) {
+    var e = document.createElement('div');
+    if (!no.partes) {
+      e.className = 'rt-quadro' + (no.ajuste === 'original' ? ' rola' : '');
+      e.dataset.quadro = no.nome;
+      var palcoQ = document.createElement('div');
+      palcoQ.className = 'rt-quadro-palco';
+      e.appendChild(palcoQ);
+      abrir.push({ painel: novoPainel(no.nome, e, palcoQ, no.ajuste), tela: no.tela });
+      return e;
+    }
+    e.className = 'rt-divisao ' + no.dir;
+    no.partes.forEach(function (parte, i) {
+      if (i && q.borda) e.appendChild(divisoria(no, i, q, e));
+      var filho = montarNo(parte, q, abrir);
+      filho.style.flex = no.tam[i] + ' 1 0px';
+      e.appendChild(filho);
+    });
+    return e;
+  }
+  function divisoria(no, i, q, pai) {
+    var d = document.createElement('div');
+    d.className = 'rt-divisoria' + (q.arrastar ? ' movel' : '');
+    d.style.flex = '0 0 ' + q.borda + 'px';
+    if (!q.arrastar) return d;
+    d.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      d.setPointerCapture(ev.pointerId);
+      var linhas = no.dir === 'linhas', inicio = linhas ? ev.clientY : ev.clientX;
+      var total = (linhas ? pai.clientHeight : pai.clientWidth) - q.borda * (no.partes.length - 1);
+      var a = no.tam[i - 1], soma = a + no.tam[i];
+      function mover(m) {
+        var novo = a + ((linhas ? m.clientY : m.clientX) - inicio) * 100 / total;
+        novo = Math.max(Math.min(3, soma / 2), Math.min(soma - Math.min(3, soma / 2), novo));
+        no.tam[i - 1] = novo; no.tam[i] = soma - novo;
+        d.previousSibling.style.flexGrow = novo;
+        d.nextSibling.style.flexGrow = soma - novo;
+        ajustarEscala();
+      }
+      function soltar() {
+        d.removeEventListener('pointermove', mover);
+        d.removeEventListener('pointerup', soltar);
+        d.removeEventListener('pointercancel', soltar);
+      }
+      d.addEventListener('pointermove', mover);
+      d.addEventListener('pointerup', soltar);
+      d.addEventListener('pointercancel', soltar);
+    });
+    return d;
+  }
+  function recado(p, texto, acao) {
+    if (p.recado) { p.recado.remove(); p.recado = null; }
+    if (!texto) return;
+    p.recado = document.createElement('div');
+    p.recado.className = 'rt-quadro-recado';
+    p.recado.appendChild(document.createElement('span')).textContent = texto;
+    if (acao) {
+      var b = p.recado.appendChild(document.createElement('button'));
+      b.type = 'button'; b.textContent = 'Entrar';
+      b.addEventListener('click', acao);
+    }
+    p.area.appendChild(p.recado);
+  }
+  /* abre a tela num quadro; sem nivel: o quadro mostra o motivo e abre sozinho depois do login */
+  function abrirNoQuadro(p, nome, arg) {
+    p.pendente = null;
+    recado(p, '');
+    p.palco.hidden = false;
+    if (!nome || !originais[nome]) {
+      esvaziar(p); p.palco.hidden = true;
+      recado(p, nome ? 'A tela ' + nome + ' não existe.' : 'Quadro ' + p.nome + ' sem tela.');
+      return;
+    }
+    var tela = dadosTela(nome), n = nivelDe(tela);
+    if (tela.quadros) {
+      esvaziar(p); p.palco.hidden = true;
+      recado(p, nome + ' também é dividida em quadros e não pode abrir dentro de um quadro.');
+      return;
+    }
+    if (!permitido(n)) {
+      var motivo = 'A tela ' + nome + ' exige nível ' + n + '.';
+      esvaziar(p); p.palco.hidden = true;
+      p.pendente = { tela: nome, arg: arg };
+      recado(p, motivo, function () { pedirLogin(motivo); });
+      return;
+    }
+    mostrarNoPainel(p, tela, arg);
+  }
+  /* depois de entrar ou sair: abre os quadros liberados e fecha os que perderam o acesso */
+  function revisarQuadros() {
+    if (!divisao || !permitido(nivelDe(divisao.tela))) return;
+    paineis.forEach(function (p) {
+      if (p.pendente) { if (permitido(nivelDe(dadosTela(p.pendente.tela)))) abrirNoQuadro(p, p.pendente.tela, p.pendente.arg); }
+      else if (p.tela && !permitido(nivelDe(p.tela))) abrirNoQuadro(p, p.tela.nome);
+    });
+  }
+
+  /* navegacao e OpenScreen. quadro: '' = onde o comando esta; '_tudo' = a janela inteira; ou o nome de um quadro */
+  function irPara(nome, arg, quadro, origem) {
+    if (!divisao || quadro === '_tudo' || (originais[nome] && dadosTela(nome).quadros)) { abrirTela(nome, arg); return; }
+    if (origem && origem.popup) origem = origem.origem;
+    var p = quadro ? paineis.filter(function (x) { return x.nome === quadro; })[0] : null;
+    if (!p && origem !== divisao) p = origem;
+    if (!p || paineis.indexOf(p) < 0) { abrirTela(nome, arg); return; }
+    if (!originais[nome]) { mostrarAviso('Tela nao encontrada: ' + nome); return; }
+    var n = nivelDe(dadosTela(nome));
+    if (!permitido(n)) {   // mantem a tela que ja esta no quadro
+      pedirLogin('A tela ' + nome + ' exige nível ' + n + '.', function () { irPara(nome, arg, quadro, origem); });
+      return;
+    }
+    abrirNoQuadro(p, nome, arg);
+  }
+
+  function atualizarPainel(p, valores) {
+    p.itens.forEach(function (par) {
+      if (Widgets.usaTags(par.item)) Widgets.atualizarComValores(par.el, par.item, valores);
+    });
   }
 
   function aplicarEstado(estado) {
@@ -528,10 +718,7 @@
       if (telaAtual && !permitido(nivelDe(telaAtual))) abrirTela(primeiraTelaPermitida());
     }
     ultimoEstado = estado;
-    itens.forEach(function (par) {
-      if (!Widgets.usaTags(par.item)) return;
-      Widgets.atualizarComValores(par.el, par.item, estado.valores);
-    });
+    paineis.forEach(function (p) { atualizarPainel(p, estado.valores); });
     atualizarJanela();
     conexoes.innerHTML = '';
     estado.conexoes.forEach(function (c) {
@@ -556,9 +743,7 @@
   }
 
   function semServidor() {
-    itens.forEach(function (par) {
-      if (Widgets.usaTags(par.item)) Widgets.atualizarComValores(par.el, par.item, {});
-    });
+    paineis.forEach(function (p) { atualizarPainel(p, {}); });
     conexoes.innerHTML = '<span class="conexao falha">servidor fora do ar</span>';
   }
 
@@ -615,9 +800,11 @@
     if (projeto && telaAtual && nome && nome !== telaAtual.nome) abrirTela(nome);
   });
   window.addEventListener('pagehide', function () {
-    if (telaAtual && temEvento(telaAtual.eventos, 'OnHide') && navigator.sendBeacon && !window.CSRF) {
-      navigator.sendBeacon(API + '/evento', JSON.stringify({ sessao: sessao, visita: visita, tela: telaAtual.nome, item: null, evento: 'OnHide', args: {} }));
-    }
+    if (!navigator.sendBeacon || window.CSRF) return;
+    paineis.concat(divisao || []).forEach(function (p) {
+      if (!p.tela || !temEvento(p.tela.eventos, 'OnHide')) return;
+      navigator.sendBeacon(API + '/evento', JSON.stringify({ sessao: idSessao(p), visita: p.visita, tela: p.tela.nome, item: null, evento: 'OnHide', args: {} }));
+    });
   });
   relogio();
   setInterval(relogio, 1000);

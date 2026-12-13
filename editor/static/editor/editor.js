@@ -242,7 +242,7 @@
       return linha;
     }
 
-    if (def.t === 'select' || def.t === 'tag' || def.t === 'tela' || def.t === 'imagem') {
+    if (def.t === 'select' || def.t === 'tag' || def.t === 'tela' || def.t === 'quadro' || def.t === 'imagem') {
       entrada = criar('select', { id: idCampo });
       var opcoes = def.ops || [];
       if (def.t === 'tag' && modoClasse) {
@@ -260,6 +260,10 @@
         opcoes = opcoes.concat(dados.tags.map(function (t) { return [t.nome, t.nome + '  [' + t.tipo + ']']; }));
       }
       if (def.t === 'tela') opcoes = [['', '(nenhuma)']].concat(dados.telas.map(function (n) { return [n, n]; }));
+      if (def.t === 'quadro') {
+        opcoes = [['', 'O quadro deste botão'], ['_tudo', 'A janela inteira']]
+          .concat((dados.quadros || []).map(function (n) { return [n, 'Quadro ' + n]; }));
+      }
       if (def.t === 'imagem') opcoes = [['', '(nenhuma)']].concat(dados.imagens.map(function (n) { return [n, n]; }));
       var existe = false, grupo = entrada;
       opcoes.forEach(function (o) {
@@ -275,7 +279,7 @@
         entrada.appendChild(orfa);
         entrada.classList.add('invalido');
         linha.appendChild(criar('div', { 'class': 'alerta' }, def.t === 'tag' ? (modoClasse || String(valor).charAt(0) === '@' ? 'Esta propriedade não existe na classe desta janela.' : 'Esta tag não existe no projeto.') :
-          def.t === 'imagem' ? 'Esta imagem não existe no projeto.' : 'Esta tela não existe no projeto.'));
+          def.t === 'quadro' ? 'Nenhuma tela dividida tem um quadro com este nome.' : def.t === 'imagem' ? 'Esta imagem não existe no projeto.' : 'Esta tela não existe no projeto.'));
       }
       if (def.t === 'imagem' && !dados.imagens.length) {
         linha.appendChild(criar('div', { 'class': 'alerta' }, 'Nenhuma imagem no projeto. Importe na seção Imagens do projeto.'));
@@ -346,7 +350,7 @@
 
   function grupoDe(item, def) {
     if (item.tipo === 'grafico' && /^(tag[234]?|cor[234]?)$/.test(def.c)) return 'Penas';
-    if (def.t === 'tag' || def.t === 'tela' || DADOS[def.c]) return 'Dados';
+    if (def.t === 'tag' || def.t === 'tela' || def.t === 'quadro' || DADOS[def.c]) return 'Dados';
     if (TEXTO[def.c]) return 'Texto';
     return 'Aparência';
   }
@@ -887,73 +891,10 @@
     return b;
   }
 
-  var dlg = null;
   function editarScript(titulo, lista, scripts, inicial, dono, aoGravar) {
-    if (!dlg) {
-      dlg = criar('div', { 'class': 'dlg-script' });
-      dlg.innerHTML = '<div class="caixa"><div class="titulo"><span class="nome"></span><label>Evento <select class="evento"></select></label>' +
-        '<button type="button" class="btn mini ab-abrir" title="Pesquisar itens da tela, tags e funcoes (Ctrl+Espaco)">AppBrowser</button>' +
-        '<span class="espaco"></span><span class="params"></span></div>' +
-        '<textarea class="codigo" spellcheck="false"></textarea><div class="erro"></div>' +
-        '<div class="rodape"><span class="ajuda">Python. Disponiveis: Me, Screen, Application, Tags, MsgBox, RGB, print. Tab indenta, Shift+Tab recua, Ctrl+Enter grava.</span>' +
-        '<button type="button" class="btn cancelar">Cancelar</button><button type="button" class="btn primario gravar">OK</button></div></div>';
-      document.body.appendChild(dlg);
-      dlg.querySelector('.cancelar').addEventListener('click', function () { dlg.hidden = true; });
-      dlg.querySelector('.gravar').addEventListener('click', function () { dlg._gravar(); });
-      dlg.querySelector('.evento').addEventListener('change', function (ev) { dlg._trocar(ev.target.value); });
-      dlg.querySelector('.ab-abrir').addEventListener('click', function () { dlg._appbrowser(); });
-      dlg.querySelector('textarea').addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape') { dlg.hidden = true; return; }
-        if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); dlg._gravar(); return; }
-        if (ev.key === ' ' && ev.ctrlKey) { ev.preventDefault(); dlg._appbrowser(); return; }
-        if (ev.key !== 'Tab') return;
-        ev.preventDefault();
-        var t = ev.target, i = t.selectionStart, f = t.selectionEnd, v = t.value;
-        if (i === f && !ev.shiftKey) { t.setRangeText('    ', i, f, 'end'); return; }
-        var ini = v.lastIndexOf('\n', i - 1) + 1, bloco = v.slice(ini, f);
-        t.setRangeText(ev.shiftKey ? bloco.replace(/^ {1,4}/gm, '') : bloco.replace(/^/gm, '    '), ini, f, 'select');
-      });
-    }
-    var buffer = {}, atual = null;
-    lista.forEach(function (e) { buffer[e] = scripts[e] || ''; });
-    var area = dlg.querySelector('textarea'), seletor = dlg.querySelector('.evento');
-    function opcoes() {
-      seletor.innerHTML = '';
-      lista.forEach(function (e) {
-        var op = criar('option', { value: e }, e + (buffer[e].trim() ? '  \u25cf' : ''));
-        op.selected = e === atual;
-        seletor.appendChild(op);
-      });
-    }
-    dlg._trocar = function (evento) {
-      if (atual) buffer[atual] = area.value;
-      atual = evento;
-      opcoes();
-      var params = (dados.eventos.parametros[evento] || []).join(', ');
-      dlg.querySelector('.params').textContent = params ? 'Parametros: ' + params : '';
-      area.value = buffer[evento];
-      area.focus();
-    };
-    dlg._gravar = function () {
-      buffer[atual] = area.value;
-      var novos = {};
-      lista.forEach(function (e) { var c = buffer[e].replace(/\t/g, '    '); if (c.trim()) novos[e] = c; });
-      dlg.hidden = true;
-      aoGravar(novos);
-    };
-    dlg._appbrowser = function () {
-      var inicio = area.selectionStart, fim = area.selectionEnd;
-      AppBrowser.abrir({ tela: tela, itens: itens, tags: dados.tags, telas: dados.telas, dono: dono }, function (texto) {
-        area.focus();
-        area.setRangeText(texto, inicio, fim, 'end');
-      });
-    };
-    dlg.querySelector('.nome').textContent = titulo;
-    dlg.querySelector('.erro').textContent = '';
-    dlg.hidden = false;
-    dlg._trocar(inicial);
+    EditorScript.abrir({ titulo: titulo, lista: lista, scripts: scripts, inicial: inicial, parametros: dados.eventos.parametros,
+      contexto: { tela: tela, itens: itens, tags: dados.tags, telas: dados.telas, dono: dono } }, aoGravar);
   }
-
 
   function atualizarGeometria(item) {
     var entradas = props.querySelectorAll('.xywh input');
@@ -1056,7 +997,7 @@
     if (ev.key === 'F1') { ev.preventDefault(); window.open(document.getElementById('ajuda').href, '_blank'); return; }
     var alvo = ev.target.tagName;
     if (alvo === 'INPUT' || alvo === 'SELECT' || alvo === 'TEXTAREA') return;
-    if (dlg && !dlg.hidden) return;
+    if (EditorScript.aberto()) return;
     if (ctrl && ev.key.toLowerCase() === 'z') { ev.preventDefault(); desfazer(); return; }
     if (ctrl && ev.key.toLowerCase() === 'd') { ev.preventDefault(); duplicar(); return; }
     var item = porId(selecionado);

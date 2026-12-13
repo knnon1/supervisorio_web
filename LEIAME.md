@@ -204,6 +204,17 @@ Na seção **Tags**, **Importar tags** lê arquivos do software do CLP, mostra o
 Tipos que o supervisório não lê (STRING, BYTE, 64 bits) são contados e deixados de fora. CLPs Siemens não
 entregam os nomes pela rede, então a importação é por arquivo. O código fica em `editor/tags_arquivo.py`.
 
+## Tela dividida em quadros
+
+Em **Telas → Nova divisão em quadros** a janela é dividida em partes, com uma tela em cada uma (cabeçalho e
+rodapé fixos e o meio trocando, por exemplo). Escolha um modelo, clique em cada quadro para definir a tela
+e arraste as divisórias. Cada quadro pode ser dividido de novo em linhas ou colunas (até 16 quadros).
+
+- **Ajuste** da tela no quadro: manter proporção, preencher ou tamanho original com rolagem.
+- **Navegação → Abrir no quadro**: o quadro do próprio botão, outro quadro pelo nome ou a janela inteira.
+- Por script: `Application.GetFrame("Meio").OpenScreen("Motores", Arg)`; `"_tudo"` é a janela inteira.
+- Opções: espessura das divisórias, operador poder arrastá-las e esconder as abas do topo.
+
 ## Exportar e importar telas
 
 Na seção **Telas** da página do projeto, **⬇ Exportar** salva a tela num arquivo `.svtela` com itens,
